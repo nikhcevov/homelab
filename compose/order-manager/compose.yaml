@@ -24,7 +24,9 @@ services:
     volumes:
       - /mnt/appdata/order-manager/media:/app/var/media
     healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:' + process.env.PORT + '/api/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      # 0.5.1 replaced the Node runtime with Python; node no longer exists
+      # in the image, so probe the same endpoint with the bundled Python.
+      test: ["CMD", "python", "-c", "import os, sys, urllib.request; r = urllib.request.urlopen('http://127.0.0.1:' + os.environ['PORT'] + '/api/health', timeout=3); sys.exit(0 if r.status == 200 else 1)"]
       interval: 30s
       timeout: 5s
       start_period: 30s

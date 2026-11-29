@@ -246,8 +246,11 @@ services are Paperless, FlareSolverr, Immich ML, Jellyfin and Minecraft. Immich
 Redis keeps 512m: its integrity and missing-file scans queue hundreds of
 thousands of Bull jobs and rewrite a ~70 MB RDB, and cgroup v2 counts that page
 cache against the cap. At 128m Redis was OOM-killed during a scan and entered a
-restart loop while `immich-server` logged DNS failures. Source
-application images are pinned to audited digests, including Paperless2.20.15 and Immich3.1.0;
+restart loop while `immich-server` logged DNS failures. Immich PostgreSQL keeps
+1.5g: the v3.4 geodata rebuild issues up to nine concurrent 5000-row inserts,
+and at 512m the backend was OOM-killed (peak 541m); the rebuild measured a 914m
+peak, so 1.5g leaves headroom. Source
+application images are pinned to audited digests, including Paperless2.20.15 and Immich3.4.2;
 PostgreSQL14/18 majors and their data-directory layouts are preserved. An OS/
 driver transition does not authorize an application/database-major upgrade.
 Update those independently after migration and restore proof. Stock PostgreSQL

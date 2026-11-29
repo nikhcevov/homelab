@@ -75,7 +75,10 @@ services:
       - ${DB_DATA_LOCATION}:/var/lib/postgresql/data
     shm_size: 128mb
     restart: always
-    mem_limit: 512m
+    # v3.4 rebuilds geodata_places with up to nine concurrent 5000-row
+    # inserts; at 512m the backend was OOM-killed and the server
+    # restart-looped. The rebuild peaked at ~914m, so keep 1.5g.
+    mem_limit: 1536m
     logging: *logging
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME} -d ${DB_DATABASE_NAME}"]
