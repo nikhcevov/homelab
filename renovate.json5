@@ -100,6 +100,7 @@
     },
     { "matchFileNames": ["compose/caddy-cloudflare/compose.yaml"], "groupName": "caddy-cloudflare stack" },
     { "matchFileNames": ["compose/dns-server/compose.yaml"], "groupName": "dns-server stack" },
+    { "matchFileNames": ["compose/freshrss/compose.yaml"], "groupName": "freshrss stack" },
     { "matchFileNames": ["compose/homelable/compose.yaml"], "groupName": "homelable stack" },
     { "matchFileNames": ["compose/immich/compose.yaml"], "groupName": "immich stack" },
     { "matchFileNames": ["compose/media/compose.yaml"], "groupName": "media stack" },

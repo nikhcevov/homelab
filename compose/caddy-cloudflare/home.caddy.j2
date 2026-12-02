@@ -14,6 +14,11 @@ https://sure.home.arpa {
     reverse_proxy 127.0.0.1:3010
 }
 
+http://rss.home.arpa {
+    import home
+    reverse_proxy 127.0.0.1:8090
+}
+
 http://prowlarr.home.arpa {
     import home
     reverse_proxy 127.0.0.1:9696

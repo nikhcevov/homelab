@@ -238,6 +238,19 @@ this Docker VM. Their stacks, Caddy routes, secrets, containers, and retained
 data are gone. Do not revive the stopped StirlingPDF container or legacy HAOS
 guest merely because their files were preserved.
 
+### Timezone
+
+`bootstrap_timezone` (currently `Asia/Yerevan`) is the single source for the
+Docker VM host and its Compose stacks; `compose_tz` derives from it. Every
+service must receive `TZ`, either through `env_file: .env` or an explicit
+`environment` entry. [`tests/check_compose.py`](../tests/check_compose.py)
+rejects a service without it. To change the zone, update
+`inventory/group_vars/docker/bootstrap.yml`, reconcile the host with
+`ansible-playbook playbooks/docker.yml --limit docker-1 --tags timezone`, then
+recreate affected stacks with the compose tag. `TZ` changes logs and display
+defaults, not stored UTC instants. FreshRSS keeps an empty per-user timezone and
+therefore follows the system default.
+
 Each stack has a static `compose.yaml` and vaulted `.env.j2`. Container memory
 ceilings are set per service. They are hard caps, not reservations; the host can
 still overcommit. The current values were chosen from cgroup `memory.peak` with
@@ -313,6 +326,23 @@ provider tokens unreadable. The first super-admin exists and
 relying-party and allowed-origin values are pinned to the public hostname, so
 register a passkey before relying on public access. Do not change the public
 hostname after passkeys exist without re-registering them.
+
+FreshRSS is a single digest-pinned container with SQLite; it publishes only
+loopback port8090 and is capped at256m. Caddy serves the internal
+`http://rss.home.arpa`; there is no public route yet. Appdata lives in
+`/mnt/appdata/freshrss/data` and `/mnt/appdata/freshrss/extensions`, owned by
+`33:33` because the upstream Debian image runs Apache as `www-data`. The
+built-in cron refreshes feeds at minutes13 and43. The first run auto-installs
+the `admin` user from vaulted bootstrap values; later runs are no-ops. Mobile
+clients use the Google Reader API at
+`http://rss.home.arpa/api/greader.php` with the separate API password, not the
+web password. Ordinary LAN clients resolve `home.arpa` only when they use
+Technitium (`192.168.15.49`) as DNS; the current router advertises itself
+instead. `base_url` is installed as the internal URL. Before adding a public
+route, add the Caddy public block, edge SNI and a DNS-only A record, then update
+`base_url` in `/mnt/appdata/freshrss/data/config.php` if the public hostname
+becomes canonical. PBS VM snapshots cover both appdata directories; no
+application-level backup container is required.
 
 Minecraft retains MC26.1.2, Fabric loader0.20.1 and launcher1.1.2. Start Caddy
 before Minecraft: `PACKWIZ_HOST` maps the canonical HTTPS pack hostname to the
@@ -554,14 +584,18 @@ ssh docker-1 'nvidia-smi'
 ssh docker-1 'docker ps --format "table {{.Names}}\t{{.Status}}"'
 ssh docker-1 'docker exec sure-web curl -fsS http://127.0.0.1:3000/up'
 ssh docker-1 'docker stats --no-stream --filter name=sure- --format "table {{.Name}}\t{{.MemUsage}}"'
+ssh docker-1 'docker exec freshrss cli/health.php'
 curl --cacert /path/to/caddy-root.crt -fsS https://sure.home.arpa/up
+curl -fsS http://rss.home.arpa/
 curl -fsS https://budget.han-diatonic.uk/up
 curl -sS -o /dev/null -w '%{http_code}\n' https://budget.han-diatonic.uk/registration/new
 ```
 
 Exercise restored state and real client paths: Paperless documents, Immich
 originals/albums, Vaultwarden login, order-manager data, Arr queues/hardlinks,
-Jellyfin playback and Minecraft. Test a
+Jellyfin playback and Minecraft. For FreshRSS, add a feed, run
+`docker exec --user www-data freshrss php ./app/actualize_script.php`, and
+verify mobile API login against `http://rss.home.arpa/api/greader.php`. Test a
 reboot, missing NFS and GPU concurrency before public
 cutover. Parsing Compose and waiting for container health are not recovery proof.
 

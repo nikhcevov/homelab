@@ -26,6 +26,8 @@ services:
     restart: unless-stopped
     mem_limit: 64m
     logging: *logging
+    environment:
+      TZ: ${TZ}
     volumes:
       - ./nginx.conf.template:/etc/nginx/templates/homelable.conf.template:ro
     ports:

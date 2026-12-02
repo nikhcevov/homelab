@@ -12,7 +12,7 @@ The complete original dated record is preserved in
 | Area | Accepted state |
 | --- | --- |
 | Hypervisor | PVE `great-hornbill`; management SSH/8006 tailnet-only |
-| Docker | VM100 `docker-1`; 12 production stacks / 39 containers; configured healthchecks healthy at acceptance |
+| Docker | VM100 `docker-1`; 13 production stacks / 40 containers; timezone `Asia/Yerevan`; configured healthchecks healthy at acceptance |
 | PBS | CT101; temporary sole primary B; only B's `mp2` attached |
 | Router | OpenWrt VM102 `router-gw`; manually managed/rebuildable, not a backed-up production VM |
 | Storage | SSD root/appdata; guest-local ext4 photos/files on `tank` ZFS mirror; replaceable media on private NFS |
@@ -24,6 +24,13 @@ Sure was added on 2026-11-18, including web, Sidekiq, PostgreSQL16 and Redis8.
 Its public route is `https://budget.han-diatonic.uk`; onboarding is closed and
 the first super-admin exists. Other migrated application data and bounded
 GPU/client paths passed their recorded acceptance checks.
+
+FreshRSS was added on 2026-11-30 as a single SQLite container. Caddy serves the
+internal `http://rss.home.arpa`; there is no public route. The container was
+healthy after deployment with about31 MiB RSS; appdata and extensions live under
+`/mnt/appdata/freshrss` with `33:33` ownership. Mobile clients use the Google
+Reader API, and LAN clients need Technitium (`192.168.15.49`) as DNS for
+`home.arpa`.
 
 The current LAN remains `192.168.15.x`; VM100's DHCP lease is not reserved.
 The future home-network/router cutover is separate deferred work, not an

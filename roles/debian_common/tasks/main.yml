@@ -34,6 +34,7 @@
 - name: Set timezone
   community.general.timezone:
     name: "{{ bootstrap_timezone }}"
+  tags: [timezone]
 
 - name: Generate locale
   community.general.locale_gen:

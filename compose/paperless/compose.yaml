@@ -11,6 +11,8 @@ services:
     restart: unless-stopped
     mem_limit: 128m
     logging: *logging
+    environment:
+      TZ: ${TZ}
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -28,6 +30,7 @@ services:
     volumes:
       - /mnt/appdata/paperless/pgdata:/var/lib/postgresql
     environment:
+      TZ: ${TZ}
       POSTGRES_DB: paperless
       POSTGRES_USER: paperless
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}

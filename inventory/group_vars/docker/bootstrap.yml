@@ -5,7 +5,7 @@
 
 bootstrap_apt_upgrade: safe
 
-bootstrap_timezone: Europe/Moscow
+bootstrap_timezone: Asia/Yerevan
 bootstrap_locale: en_US.UTF-8
 
 bootstrap_packages:

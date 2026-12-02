@@ -45,7 +45,7 @@ def main():
         work = Path(directory)
         variables = {name: fixture_secret for name in references}
         variables.update(
-            vault_caddy_acme_email="admin@example.net",
+            vault_admin_email="admin@example.net",
             vault_caddy_public_domain="public.example.net",
             vault_caddy_notes_domain="notes.example.net",
         )
@@ -67,7 +67,10 @@ def main():
         playbook = work / "render.yml"
         playbook.write_text(yaml.safe_dump([{
             "hosts": "localhost", "gather_facts": False,
-            "vars_files": [str(ROOT / "inventory/group_vars/docker/compose.yml")],
+            "vars_files": [
+                str(ROOT / "inventory/group_vars/docker/compose.yml"),
+                str(ROOT / "inventory/group_vars/docker/bootstrap.yml"),
+            ],
             "vars": variables,
             "tasks": tasks,
         }]))
@@ -91,7 +94,14 @@ def main():
             )
             if result.returncode:
                 raise SystemExit(f"FAIL {stack.name}: {result.stderr}")
-            json.loads(result.stdout)
+            config = json.loads(result.stdout)
+            missing_tz = [
+                f"{stack.name}/{name}"
+                for name, service in (config.get("services") or {}).items()
+                if not (service.get("environment") or {}).get("TZ")
+            ]
+            if missing_tz:
+                raise SystemExit("FAIL missing TZ: " + ", ".join(missing_tz))
             if stack.name == "homelable":
                 # Config serialization re-escapes dollars for roundtripping;
                 # --environment exposes the actual dotenv interpolation values.

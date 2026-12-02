@@ -9,7 +9,7 @@ compose_data_restored: false
 # recursive chown across appdata and the media library.
 compose_puid: 99
 compose_pgid: 100
-compose_tz: Europe/Moscow
+compose_tz: "{{ bootstrap_timezone }}"
 # The first Sure super-admin exists. Keep registration closed; change to
 # invite_only only if a deliberate invitation flow is wanted.
 sure_onboarding_state: closed
@@ -46,10 +46,19 @@ compose_directories:
     owner: "999"
     group: "999"
     mode: "0750"
+  - path: "{{ compose_appdata }}/freshrss/data"
+    owner: "33"
+    group: "33"
+    mode: "0770"
+  - path: "{{ compose_appdata }}/freshrss/extensions"
+    owner: "33"
+    group: "33"
+    mode: "0770"
 
 compose_stacks:
   - caddy-cloudflare
   - dns-server
+  - freshrss
   - immich
   - homelable
   - media
