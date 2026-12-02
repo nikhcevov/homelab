@@ -157,6 +157,10 @@ pve_fan_controller_last_success_timestamp_seconds ...
 pve_fan_disk_celsius{device="sdd"} 40.0
 ```
 
+`pve_fan_duty_percent` is read back from the BMC after each apply, so a
+temporary BMC safety override to 100% is visible even when the curve requested
+less.
+
 Confirm that standby disks are not woken: `pve_fan_disk_celsius` must omit a
 disk while it is in standby, and `smartctl -i` `Start_Stop_Count` must not grow
 from controller polling. Do not lower `poll_seconds` below 120 without repeating

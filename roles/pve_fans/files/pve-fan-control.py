@@ -28,6 +28,7 @@ IPMITOOL = "/usr/bin/ipmitool"
 # Supermicro OEM fan commands (X10-X13/H10-H13).
 RAW_FAN_MODE_GET = ("raw", "0x30", "0x45", "0x00")
 RAW_FAN_MODE_SET = ("raw", "0x30", "0x45", "0x01")
+RAW_ZONE_GET = ("raw", "0x30", "0x70", "0x66", "0x00")
 RAW_ZONE_SET = ("raw", "0x30", "0x70", "0x66", "0x01")
 
 MODE_FULL = "01"
@@ -196,6 +197,14 @@ def set_zone(zone: int, percent: int) -> None:
     if not 0 <= percent <= 100:
         raise FanControlError(f"duty out of range: {percent}")
     ipmi(*RAW_ZONE_SET, f"0x{zone:02x}", f"0x{percent:02x}")
+
+
+def read_zone_duty(zone: int) -> int:
+    output = ipmi(*RAW_ZONE_GET, f"0x{zone:02x}")
+    try:
+        return int(output.split()[0], 16)
+    except (IndexError, ValueError) as exc:
+        raise FanControlError(f"unexpected zone duty output: {output!r}") from exc
 
 
 def read_cpu_temperature() -> float | None:
@@ -404,12 +413,24 @@ def run(settings: Settings) -> int:
                     )
                     last_duty = duty
 
+                actual_duty = last_duty
+                try:
+                    actual_duty = read_zone_duty(settings.zone)
+                    if actual_duty != last_duty:
+                        logging.warning(
+                            "BMC reports %s%% while %s%% was requested",
+                            actual_duty,
+                            last_duty,
+                        )
+                except FanControlError as exc:
+                    logging.warning("could not read back zone %s duty: %s", settings.zone, exc)
+
                 last_disk_temperatures = disk_temperatures
                 last_cpu_temperature = cpu_temperature
                 last_success = time.time()
                 write_metrics(
                     settings.textfile_path,
-                    last_duty,
+                    actual_duty,
                     last_disk_temperatures,
                     last_cpu_temperature,
                     last_success,
@@ -422,9 +443,18 @@ def run(settings: Settings) -> int:
                     ensure_full_mode()
                     set_zone(settings.zone, settings.fail_safe_percent)
                     last_duty = settings.fail_safe_percent
+                    actual_duty = last_duty
+                    try:
+                        actual_duty = read_zone_duty(settings.zone)
+                    except FanControlError as read_error:
+                        logging.warning(
+                            "could not read back zone %s duty: %s",
+                            settings.zone,
+                            read_error,
+                        )
                     write_metrics(
                         settings.textfile_path,
-                        last_duty,
+                        actual_duty,
                         last_disk_temperatures,
                         last_cpu_temperature,
                         last_success,

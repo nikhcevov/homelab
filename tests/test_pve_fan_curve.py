@@ -109,6 +109,25 @@ class SmartctlParseTest(unittest.TestCase):
         self.assertEqual(temperatures, {})
 
 
+class ZoneDutyTest(unittest.TestCase):
+    def test_parses_hex_duty(self) -> None:
+        original = fan.ipmi
+        fan.ipmi = lambda *args, **kwargs: " 41"
+        try:
+            self.assertEqual(fan.read_zone_duty(0), 65)
+        finally:
+            fan.ipmi = original
+
+    def test_rejects_invalid_duty_output(self) -> None:
+        original = fan.ipmi
+        fan.ipmi = lambda *args, **kwargs: "not-a-duty"
+        try:
+            with self.assertRaises(fan.FanControlError):
+                fan.read_zone_duty(0)
+        finally:
+            fan.ipmi = original
+
+
 class SettingsTest(unittest.TestCase):
     def _payload(self) -> dict:
         return {
