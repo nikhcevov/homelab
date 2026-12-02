@@ -254,7 +254,12 @@ therefore follows the system default.
 Each stack has a static `compose.yaml` and vaulted `.env.j2`. Container memory
 ceilings are set per service. They are hard caps, not reservations; the host can
 still overcommit. The current values were chosen from cgroup `memory.peak` with
-headroom; re-measure with `docker stats` before tightening. Peak-sensitive
+headroom; re-measure with `docker stats` before tightening. On 2026-12-02 a
+cgroup review found Grafana and cAdvisor pinned at their caps (cAdvisor mostly
+kernel memory), with Vaultwarden and other peaks touching theirs. Raised to
+Grafana 768m, cAdvisor 512m, Vaultwarden 192m, DNS 256m, Sure web 768m and
+Minecraft 8g. Immich server/ML still peak at 2g and were left unchanged pending
+a representative import/model-load measurement. Peak-sensitive
 services are Paperless, FlareSolverr, Immich ML, Jellyfin and Minecraft. Immich
 Redis keeps 512m: its integrity and missing-file scans queue hundreds of
 thousands of Bull jobs and rewrite a ~70 MB RDB, and cgroup v2 counts that page
