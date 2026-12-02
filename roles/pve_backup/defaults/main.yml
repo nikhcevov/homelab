@@ -35,5 +35,6 @@ pve_backup_router_retention_days: 30
 pve_backup_routers:
   - {name: router-srt, host: 100.77.53.118}
   - {name: router-krm, host: 100.84.111.78}
-  # router-evn/router-trvl is inactive by owner approval (2026-11-18).
-  # Preserve its collector archives; re-add only after reachability and SSH-pin proof.
+  # router-trvl/router-evn collection is disabled by owner approval
+  # (2026-11-18); router-trvl is reachable again as of 2026-12-02. Preserve
+  # its collector archives; re-add only after explicit approval.

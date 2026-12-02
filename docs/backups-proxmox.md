@@ -26,18 +26,16 @@ Restic histories and original datasets remain preserved; follow
 
 | Mechanism | Approved coverage | Limits |
 | --- | --- | --- |
-| Native snapshot-mode VM100 backup to vault-b | OS/EFI, Docker/appdata, managed photos and files disks | Not host/PBS bootstrap, VM102 or external media |
+| Native snapshot-mode VM100 backup to vault-b | OS/EFI, Docker/appdata, managed photos and files disks | Not host/PBS bootstrap or external media |
 | Small PBS `host/pve-recovery` backup | PVE/PBS recovery configuration and remote VPS/HA/router collector | Independent source generations, not one transaction with VM100 |
 | Optional native secondary sync | Disabled; no healthy secondary configured | No current second active repository or off-site copy |
 | Original datasets, legacy PBS/Restic histories | Preserved rollback/recovery evidence during migration | Not proof of current PBS-only coverage |
 
-VM102's image is outside this VM100 job; its source-managed gateway rebuild is
-documented in [OpenWrt day-0](openwrt.md#gateway-vm-router-gw).
-
 The active collector policy currently covers VPN/HA and router-srt/router-krm.
-The owner temporarily excluded offline router-trvl/planned router-evn; its old
-archives remain preserved and are not current protection. Re-enable it only
-after the intended device is reachable and its SSH identity is verified.
+The owner temporarily excluded travel router-trvl/planned router-evn; its old
+archives remain preserved and are not current protection. The TR3000 is
+reachable again as `router-trvl` (2026-12-02), but its collector entry stays
+disabled until the owner explicitly re-enables it.
 
 VM root160 GiB and appdata128 GiB remain on SSD-backed `local-zfs`. Photos
 3072 GiB (`scsi2`, serial `homelab-photos`) and files256 GiB (`scsi3`,

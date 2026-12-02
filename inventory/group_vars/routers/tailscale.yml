@@ -24,7 +24,8 @@ tailscale_advertise_exit_node: false
 # Client side: route this router (and its LAN clients, see the firewall
 # role) through another tailnet exit node. Value: tailnet hostname or IP
 # of the exit node. Empty = direct internet via WAN (default).
-# For an exit-node gateway VM: set this, leave advertise_* off.
+# For an exit-node client router (e.g. `router-trvl`): set this and leave
+# advertise_* off.
 tailscale_exit_node: ""
 
 # Allow this device itself to keep talking to its local LAN while an exit

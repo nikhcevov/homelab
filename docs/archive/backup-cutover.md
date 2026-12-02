@@ -37,8 +37,8 @@ the earlier Unraid/Restic/PBS cutover.
 | Optional native secondary sync | Disabled while the secondary datastore is empty | No current second active repository or off-site copy |
 | Original datasets, legacy PBS/Restic histories | Preserved rollback/recovery evidence during migration | Not proof of current PBS-only coverage |
 
-VM102's image is outside this VM100 job; its source-managed gateway rebuild is
-documented in [OpenWrt day-0](../openwrt.md#gateway-vm-router-gw).
+VM102's image was outside this VM100 job; its source-managed gateway rebuild
+was documented in the then-current [OpenWrt guide](../openwrt.md).
 
 The active collector policy currently covers VPN/HA and router-srt/router-krm.
 The owner temporarily excluded offline router-trvl/planned router-evn; its old

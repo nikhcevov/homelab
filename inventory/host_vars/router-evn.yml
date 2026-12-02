@@ -1,8 +1,9 @@
 ---
-# router-evn — Cudy TR3000 v1 (MT7981, 256 MB), the home router at the
-# great-hornbill site. Formerly router-trvl (travel); reset on 2026-11-15
-# and re-provisioned from this file. Per-host overrides. Shared defaults:
-# inventory/group_vars/routers/. Anything defined here wins over group_vars.
+# router-evn — deferred home-router role for the Cudy TR3000 v1 (MT7981,
+# 256 MB) that currently serves as the travel router `router-trvl`. It is
+# commented out in inventory; do not enable both roles for the same device.
+# Per-host overrides. Shared defaults: inventory/group_vars/routers/.
+# Anything defined here wins over group_vars.
 
 # --- Identity ---
 # Hostname on the device and in the tailnet (default: inventory name).
@@ -20,11 +21,10 @@ owrt_lan_bridge_ports:
   - eth1
 owrt_wan_device: eth0
 
-# Static leases for the two guests. The PVE host keeps its own static
+# Static lease for the Docker guest. The PVE host keeps its own static
 # .36, so it needs no reservation.
 owrt_dhcp_hosts:
   - { name: docker-1, ip: 192.168.102.49, mac: "BC:24:11:36:00:01" }
-  - { name: router-gw, ip: 192.168.102.50, mac: "BC:24:11:72:00:01" }
 
 # --- Location ---
 owrt_timezone_name: Asia/Yerevan
@@ -72,6 +72,6 @@ owrt_flow_offloading_hw: true
 # --- Tailscale ---
 # Advertise the home LAN to the tailnet (approve the route once). No
 # exit-node advertisement and no exit-node client: this is a plain router.
-# The work laptop's tunnel lives in router-gw.
+# The work laptop's physical tunnel is router-trvl, never this role.
 tailscale_advertise_routes: "192.168.102.0/24"
 tailscale_ssh: true

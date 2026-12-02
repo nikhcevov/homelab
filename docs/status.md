@@ -14,7 +14,7 @@ The complete original dated record is preserved in
 | Hypervisor | PVE `great-hornbill`; management SSH/8006 tailnet-only |
 | Docker | VM100 `docker-1`; 13 production stacks / 40 containers; timezone `Asia/Yerevan`; configured healthchecks healthy at acceptance |
 | PBS | CT101; temporary sole primary B; only B's `mp2` attached |
-| Router | OpenWrt VM102 `router-gw`; manually managed/rebuildable, not a backed-up production VM |
+| Router | Physical `router-trvl`; exit/DNS `router-srt`; no router VM on `great-hornbill` |
 | Storage | SSD root/appdata; guest-local ext4 photos/files on `tank` ZFS mirror; replaceable media on private NFS |
 | Access | Public HTTPS/game ingress targets VM100; manual-client `home.arpa` DNS works |
 | Power | Populated physical UPS shutdown/output-cut and automatic power-return recovery passed |
@@ -31,6 +31,18 @@ healthy after deployment with about31 MiB RSS; appdata and extensions live under
 `/mnt/appdata/freshrss` with `33:33` ownership. Mobile clients use the Google
 Reader API, and LAN clients need Technitium (`192.168.15.49`) as DNS for
 `home.arpa`.
+
+On 2026-12-02 the TR3000 was restored as `router-trvl` for the work laptop.
+Its live configuration matched the last pre-reset archive; a cold-boot clock
+that predated the Tailscale control-plane certificate was corrected, IP-based
+NTP was added, and the `trvl` LAN was verified with the kill switch intact.
+The exit node and DNS were then switched from `router-krm` to `router-srt`,
+which presents a Rostelecom residential St Petersburg address; a wired-equivalent
+client check showed RU geo, Russian DNS answers, no global IPv6 leak and
+Fastly-hosted `downloads.openwrt.org` reachable. `router-evn` remains a
+deferred role for the same hardware and is not enabled concurrently. The former
+`router-gw` VM102 on `great-hornbill` was removed with its disk, config and
+`vmbr2` laptop bridge on 2026-12-02; it had no snapshots or PBS backups.
 
 The current LAN remains `192.168.15.x`; VM100's DHCP lease is not reserved.
 The future home-network/router cutover is separate deferred work, not an
@@ -61,9 +73,10 @@ second repository or off-site copy.**
   WAL/journals; the cold SQL comparisons were acceptance work, not nightly jobs.
 - The filesystem job protects host/PBS recovery configuration and collected
   VPN/HA, `router-srt` and `router-krm` archives, with source-age checks.
-  Inactive `router-trvl` / planned `router-evn` collection is excluded by explicit
-  owner approval. Its 25 old archives remain; no current coverage is claimed.
-- Replaceable media and manual/rebuildable VM102 are outside this coverage.
+  Travel `router-trvl` / planned `router-evn` collection remains excluded by
+  explicit owner approval; the device is reachable again as of 2026-12-02.
+  Its old archives remain; no current coverage is claimed.
+- Replaceable media is outside this coverage.
   Original photos/files datasets, migration copies, legacy Restic/PBS history
   and the Unraid USB remain preserved; historical staging is not live authority.
 - Restic is not part of routine backup operation. Google Drive was abandoned

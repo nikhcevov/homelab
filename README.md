@@ -11,7 +11,7 @@ Playbooks target inventory groups. Active hosts and connection settings live in 
 | `edge_nodes` | [playbooks/edge.yml](playbooks/edge.yml) | L4 SNI proxy over Tailscale; five ordered stages |
 | `vpn` | [playbooks/vpn.yml](playbooks/vpn.yml) | Native 3x-ui + Caddy, nightly backups; explicit restore tag |
 | `mon` | [playbooks/mon.yml](playbooks/mon.yml) | Native Gatus + Caddy, declarative external watcher |
-| `routers` | [playbooks/openwrt.yml](playbooks/openwrt.yml) | OpenWrt configuration, Tailscale exit nodes and the gateway VM; explicit upgrade tag |
+| `routers` | [playbooks/openwrt.yml](playbooks/openwrt.yml) | OpenWrt configuration and Tailscale exit nodes; explicit upgrade tag |
 | `pve` | [playbooks/pve.yml](playbooks/pve.yml) | Proxmox: ZFS managed disks, private media NFS, VM/GPU/UPS, native PBS backups |
 | `docker` | [playbooks/docker.yml](playbooks/docker.yml) | Debian VM: local appdata/photos/files, private media mount, LAN SMB share, NVIDIA, restore-gated stacks |
 | `workstations` | [playbooks/workstation.yml](playbooks/workstation.yml) | Arch/CachyOS development environment |
@@ -65,7 +65,7 @@ and the [backup/recovery guide](docs/backups-proxmox.md).
 | [Monitoring](docs/monitoring.md) | Internal cron/ntfy checks and external Gatus watcher |
 | [Notifications](docs/notifications.md) | Shared ntfy title, body, severity and tag style |
 | [Observability](docs/observability.md) | Local Grafana/Prometheus/Loki stack and host agents |
-| [OpenWrt routers](docs/openwrt.md) | LAN bootstrap, exit nodes, gateway VM, Wi-Fi, upgrades and management |
+| [OpenWrt routers](docs/openwrt.md) | LAN bootstrap, exit nodes, Wi-Fi, upgrades and management |
 | [Docker stacks](docs/docker-stacks.md) | Compose layout, secrets, deploy and verification |
 | [Proxmox host](docs/pve-host.md) | Host tuning, ZFS pools, NFS exports, UPS |
 | [Proxmox backups](docs/backups-proxmox.md) | Native PBS operation, B-primary recovery and retained legacy Restic access |
