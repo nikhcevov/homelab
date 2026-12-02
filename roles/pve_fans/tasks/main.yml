@@ -1,0 +1,78 @@
+---
+- name: Require a Debian-family host
+  ansible.builtin.assert:
+    that:
+      - ansible_facts['os_family'] == 'Debian'
+    fail_msg: IPMI fan control targets Debian-family hosts only.
+
+- name: Require the local IPMI device
+  ansible.builtin.stat:
+    path: /dev/ipmi0
+  register: _pve_fans_ipmi_device
+
+- name: Explain a missing IPMI device
+  ansible.builtin.assert:
+    that:
+      - _pve_fans_ipmi_device.stat.exists
+    fail_msg: >-
+      /dev/ipmi0 is missing. Load the IPMI kernel modules and verify local BMC
+      access before enabling pve_fans.
+
+- name: Install IPMI and SMART tools
+  ansible.builtin.apt:
+    name:
+      - ipmitool
+      - smartmontools
+    state: present
+    update_cache: true
+
+- name: Create the fan-control configuration directory
+  ansible.builtin.file:
+    path: /etc/pve-fans
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Render the fan-control configuration
+  ansible.builtin.template:
+    src: config.json.j2
+    dest: /etc/pve-fans/config.json
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart pve-fan-control
+
+- name: Install the fan-control daemon
+  ansible.builtin.copy:
+    src: pve-fan-control.py
+    dest: /usr/local/sbin/pve-fan-control
+    owner: root
+    group: root
+    mode: "0755"
+  notify: Restart pve-fan-control
+
+- name: Create the node exporter textfile directory
+  ansible.builtin.file:
+    path: "{{ pve_fans_textfile_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Render the fan-control unit
+  ansible.builtin.template:
+    src: pve-fan-control.service.j2
+    dest: /etc/systemd/system/pve-fan-control.service
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart pve-fan-control
+
+- name: Enable and start the fan-control daemon
+  ansible.builtin.systemd:
+    name: pve-fan-control
+    enabled: true
+    state: started
+    daemon_reload: true
+  when: not ansible_check_mode

@@ -1,0 +1,19 @@
+[Unit]
+Description=PVE IPMI fan control
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/sbin/pve-fan-control --config /etc/pve-fans/config.json
+# Runs after SIGTERM, SIGKILL or a start failure and returns the BMC to its
+# automatic Optimal mode. A stopped controller must not leave manual PWM armed.
+ExecStopPost=/usr/local/sbin/pve-fan-control --restore
+Restart=always
+RestartSec=5s
+TimeoutStopSec=40
+User=root
+Group=root
+MemoryMax=64M
+
+[Install]
+WantedBy=multi-user.target

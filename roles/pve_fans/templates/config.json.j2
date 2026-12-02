@@ -1,0 +1,14 @@
+{{ {
+  "zone": pve_fans_zone,
+  "poll_seconds": pve_fans_poll_seconds,
+  "smartctl_path": pve_fans_smartctl_path,
+  "smartctl_timeout_seconds": pve_fans_smartctl_timeout_seconds,
+  "disks": pve_fans_disks,
+  "disk_curve": pve_fans_disk_curve,
+  "cpu_curve": pve_fans_cpu_curve,
+  "fallback_curve": pve_fans_fallback_curve,
+  "min_percent": pve_fans_min_percent,
+  "max_percent": pve_fans_max_percent,
+  "fail_safe_percent": pve_fans_fail_safe_percent,
+  "textfile_path": pve_fans_textfile_dir ~ "/" ~ pve_fans_textfile_name,
+} | to_nice_json }}

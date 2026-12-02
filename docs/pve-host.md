@@ -5,7 +5,7 @@
 Sources: [playbook](../playbooks/pve.yml), [host](../roles/pve_host/),
 [storage](../roles/pve_storage/), [GPU](../roles/pve_gpu/),
 [VM](../roles/pve_vm/), [UPS](../roles/pve_ups/),
-[PBS](../roles/pve_pbs/), [backup](../roles/pve_backup/),
+[fans](../roles/pve_fans/), [PBS](../roles/pve_pbs/), [backup](../roles/pve_backup/),
 [group variables](../inventory/group_vars/pve/).
 
 PVE management/storage/private NFS/NUT, VM100 and PBS CT101 are in production.
@@ -25,6 +25,7 @@ Run controller commands from the repository root.
 | `debian_common`, `ssh`, `tailscale` | Base OS, key-only SSH and tailnet bootstrap |
 | `pve_storage` | Opt-in blank pools, datasets/quotas, private NFSv4.1 exports and shutdown ordering |
 | `pve_gpu` | Explicit opt-in IOMMU/VFIO configuration, both GPU functions; ASPEED remains available |
+| `pve_fans` | Explicit opt-in IPMI zone-0 fan curve, CPU/HDD protection and Optimal-mode restore |
 | `pve_vm` | Registered ZFS storage checks and ownership-marked resumable VM100 provisioning |
 | `pve_ups` | Explicit opt-in standalone NUT, low-charge/runtime reserve and maximum battery timer |
 | `pve_pbs`, `pve_backup` | Opt-in PBS lifecycle and independent file/config backups |

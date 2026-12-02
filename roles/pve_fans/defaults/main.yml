@@ -1,0 +1,57 @@
+---
+# IPMI fan control for the Proxmox host (role: pve_fans).
+#
+# FAN1-FAN4 are IPMI zone 0; FANA is zone 1. The Jonsbo N4 has two front
+# Arctic P12 Slim fans sharing one header through PST, one rear Noctua
+# NF-P12 redux, and the AXP120-X67 CPU fan, all on zone 0. FAN4/FANA are empty.
+# See docs/fan-control.md for the live measurements and the zone-1 caveat.
+
+# Explicit activation gate; the role is not composed until this is true.
+pve_fans_enabled: false
+
+pve_fans_zone: 0
+pve_fans_poll_seconds: 120
+pve_fans_smartctl_path: /usr/sbin/smartctl
+pve_fans_smartctl_timeout_seconds: 30
+
+# Disks are read with `smartctl -n standby`, so standby disks are ignored and
+# the PBS idle policy is not disturbed. The quarantined 10 TB A disk (sdb) is
+# intentionally absent: it is offline and needs no thermal control.
+pve_fans_disks:
+  - /dev/disk/by-id/ata-WDC_WD80EFZZ-68BTXN0_WD-CA2HLH6L
+  - /dev/disk/by-id/ata-ST8000VN004-2M2101_WSD1B75J
+  - /dev/disk/by-id/ata-HGST_HUS726040ALA610_K7J5HTSB
+  - /dev/disk/by-id/ata-TOSHIBA_MG06ACA10TE_19L0A0EDFHLG
+
+# [temperature_c, duty_percent] pairs, strictly ascending.
+# The 50% floor already held the always-on disks at 38-40C in the live test.
+pve_fans_disk_curve:
+  - [38, 50]
+  - [40, 50]
+  - [42, 65]
+  - [44, 80]
+  - [46, 95]
+  - [48, 100]
+
+# CPU protection while the BMC is in manual (FULL) mode.
+pve_fans_cpu_curve:
+  - [60, 50]
+  - [70, 60]
+  - [80, 80]
+  - [85, 100]
+
+# Used only when neither a disk nor the CPU can be read.
+pve_fans_fallback_curve:
+  - [35, 50]
+  - [40, 60]
+  - [45, 80]
+  - [50, 100]
+
+pve_fans_min_percent: 50
+pve_fans_max_percent: 100
+pve_fans_fail_safe_percent: 100
+
+# node_exporter textfile collector. The observability_agents role owns the
+# directory; the daemon writes one atomically replaced file.
+pve_fans_textfile_dir: /var/lib/node_exporter/textfile
+pve_fans_textfile_name: pve_fans.prom

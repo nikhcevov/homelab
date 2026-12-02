@@ -1,0 +1,6 @@
+---
+# IPMI chassis fan control for the Proxmox host (role: pve_fans).
+# Enabled for great-hornbill after the 2026-12-02 IPMI test and offline gate.
+# The role drives IPMI zone 0 (FAN1-FAN4); FANA/zone 1 is intentionally
+# unused. See docs/fan-control.md.
+pve_fans_enabled: true

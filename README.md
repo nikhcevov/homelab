@@ -68,6 +68,7 @@ and the [backup/recovery guide](docs/backups-proxmox.md).
 | [OpenWrt routers](docs/openwrt.md) | LAN bootstrap, exit nodes, Wi-Fi, upgrades and management |
 | [Docker stacks](docs/docker-stacks.md) | Compose layout, secrets, deploy and verification |
 | [Proxmox host](docs/pve-host.md) | Host tuning, ZFS pools, NFS exports, UPS |
+| [Fan control](docs/fan-control.md) | PVE chassis fans, IPMI zone 0, thermal curve and recovery |
 | [Proxmox backups](docs/backups-proxmox.md) | Native PBS operation, B-primary recovery and retained legacy Restic access |
 | [HDD price research](docs/hdd-price-research.md) | Price-per-TB method, snapshots and reproduction |
 | [Workstations](docs/workstations.md) | Bootstrap, chezmoi, keyboard/KDE behavior |

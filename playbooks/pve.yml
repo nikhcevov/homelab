@@ -1,7 +1,7 @@
 ---
 # Proxmox VE host: base system, kernel/ZFS tuning, tailnet, ZFS pools and NFS
-# exports, UPS monitoring. The PVE installation itself is a manual day-0 step;
-# see docs/pve-host.md.
+# exports, UPS monitoring, IPMI chassis fans. The PVE installation itself is a
+# manual day-0 step; see docs/pve-host.md and docs/fan-control.md.
 - name: Configure the Proxmox host
   hosts: pve
   become: true
@@ -12,6 +12,7 @@
     - { role: tailscale, tags: [bootstrap] }
     - { role: pve_storage, tags: [storage] }
     - { role: pve_ups, tags: [ups] }
+    - { role: pve_fans, tags: [fans], when: pve_fans_enabled | bool }
     - { role: pve_gpu, tags: [gpu] }
     - { role: pve_vm, tags: [vm], when: pve_vm_enabled | bool }
     - { role: pve_pbs, tags: [pbs] }
