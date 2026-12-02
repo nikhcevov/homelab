@@ -23,6 +23,14 @@
     create_home: false
     state: present
 
+- name: Create the node exporter textfile collector directory
+  ansible.builtin.file:
+    path: "{{ observability_textfile_dir }}"
+    state: directory
+    owner: node_exporter
+    group: node_exporter
+    mode: "0755"
+
 - name: Download the pinned node exporter archive
   ansible.builtin.get_url:
     url: "https://github.com/prometheus/node_exporter/releases/download/v{{ observability_node_exporter_version }}/node_exporter-{{ observability_node_exporter_version }}.linux-amd64.tar.gz"
