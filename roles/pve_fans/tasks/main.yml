@@ -52,14 +52,6 @@
     mode: "0755"
   notify: Restart pve-fan-control
 
-- name: Create the node exporter textfile directory
-  ansible.builtin.file:
-    path: "{{ pve_fans_textfile_dir }}"
-    state: directory
-    owner: root
-    group: root
-    mode: "0755"
-
 - name: Render the fan-control unit
   ansible.builtin.template:
     src: pve-fan-control.service.j2
