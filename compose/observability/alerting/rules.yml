@@ -1168,7 +1168,7 @@ groups:
         to: 0
       datasourceUid: P8E80F9AEF21F6940
       model:
-        expr: (sum by (container) (count_over_time({source="docker"}[5m])) > 1500) and on(container) (sum by (container) (count_over_time({source="docker"}[5m])) > 10 * sum by (container) (count_over_time({source="docker"}[5m] offset 1h)))
+        expr: '((sum by (container) (count_over_time({source="docker"}[5m])) > 1500) and on(container) (sum by (container) (count_over_time({source="docker"}[5m])) > 10 * sum by (container) (count_over_time({source="docker"}[5m] offset 1h)))) or on(container) (sum by (container) (count_over_time({source="docker"}[5m])) > 100000)'
         queryType: instant
         hide: false
         intervalMs: 1000
@@ -1205,10 +1205,10 @@ groups:
         type: classic_conditions
     noDataState: OK
     executionErrorState: Error
-    for: 5m
+    for: 2m
     annotations:
-      summary: A container is logging at more than 10x its hourly baseline
-      description: '{{ $labels.container }} emitted more than 1500 lines in 5 minutes and at least 10 times its count from one hour earlier. Check for a crash, restart loop, or runaway job.'
+      summary: A container is logging at more than 10x its hourly baseline or above 100k lines in 5 minutes
+      description: '{{ $labels.container }} emitted more than 1500 lines in 5 minutes and at least 10 times its count from one hour earlier, or more than 100000 lines in 5 minutes. Check for a crash, restart loop, or runaway job.'
       runbook_url: docs/runbooks/monitoring.md#container-log-volume-spike
     labels:
       component: Docker

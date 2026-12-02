@@ -118,7 +118,8 @@ Use the alert's `component`, `severity`, and `instance` labels to pick the host.
 
 ## Container log volume spike
 
-1. Identify `container` and `compose_project`.
+1. Identify `container` and `compose_project`; the rule fires on more than 10x
+   the one-hour baseline or on more than 100000 lines in 5 minutes.
 2. Read the burst: `docker logs --since 15m <container>`.
 3. Check whether a companion container is restarting:
    `docker inspect <container> --format '{{.RestartCount}} {{.State.OOMKilled}}'`.

@@ -44,6 +44,13 @@ deferred role for the same hardware and is not enabled concurrently. The former
 `router-gw` VM102 on `great-hornbill` was removed with its disk, config and
 `vmbr2` laptop bridge on 2026-12-02; it had no snapshots or PBS backups.
 
+Grafana alerting was audited on 2026-12-02. A test webhook to the `ntfy-alerts`
+contact point returned HTTP 200 and delivered a test message. The
+container-log-spike rule now fires after 2 minutes above 10x its one-hour
+baseline or above 100000 lines in 5 minutes. Two transient Prometheus rule
+evaluation errors (`SQLITE_BUSY`) were observed during the audit; rule health was
+otherwise OK.
+
 The current LAN remains `192.168.15.x`; VM100's DHCP lease is not reserved.
 The future home-network/router cutover is separate deferred work, not an
 already-applied address change.

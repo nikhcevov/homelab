@@ -178,7 +178,9 @@ cycles, start/stop and load cycles.
 Alert rules, contact points, and notification policies are provisioned from
 `compose/observability/alerting/` through the same file provider. The contact
 point URLs are rendered from vaulted ntfy topics; the rule data and routing are
-static YAML. UI edits to these resources are not the source of truth.
+static YAML. UI edits to these resources are not the source of truth. Restart
+Grafana after changing an alerting file: the 2026-12-02 audit showed that the
+bind-mounted rule file was not hot-reloaded by the file provider.
 
 Grafana Alerting has two webhook contact points, both using
 `?template=grafana`: `ntfy-alerts` for the normal alerts topic and
@@ -194,12 +196,14 @@ overlap policy are in [Monitoring runbooks](runbooks/monitoring.md).
 
 The log volume alert is a Loki query, not a Prometheus metric. It compares each
 container's `count_over_time` for the last 5 minutes with the same window one
-hour earlier, requires at least 1500 lines in 5 minutes, and fires above 10x.
-The absolute floor keeps low-volume containers from alerting on a handful of
-extra lines; the hourly baseline ignores steady traffic and daily volume. The
-baseline is deliberately short: a sustained flood that plateaus for more than an
-hour no longer looks like a spike, so pair it with the memory and container
-health rules when diagnosing. Grafana datasource UIDs are pinned in
+hour earlier and fires above 10x with at least 1500 lines, or above 100000 lines
+in 5 minutes regardless of the baseline. It stays pending for 2 minutes so short
+bursts still page while steady traffic does not. The absolute floor keeps
+low-volume containers from alerting on a handful of extra lines; the absolute
+ceiling catches floods that a high baseline would hide. The hourly baseline is
+deliberately short: a sustained flood that plateaus for more than an hour no
+longer looks like a spike, so pair it with the memory and container health rules
+when diagnosing. Grafana datasource UIDs are pinned in
 `grafana-datasources.yml.j2` because provisioned rules and dashboards embed
 them.
 
@@ -222,7 +226,7 @@ Configured rules:
 | Docker container unhealthy | 5m | warning |
 | Docker container restart loop | 10m | warning |
 | Docker container OOM kill | 1m | critical |
-| Container log volume spike | 5m | warning |
+| Container log volume spike | 2m | warning |
 | Container memory above 90% of limit | 10m | warning |
 | NTP not synchronized | 5m | warning |
 | NTP offset above 250ms | 10m | warning |
