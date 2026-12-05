@@ -74,9 +74,10 @@ There is no off-site copy and no host/site-loss protection.**
 - A: 10 TB Toshiba, serial `28W0A2QGFKQE`, recreated with XFS UUID
   `c18993e3-fdb2-412f-afaa-ea784b28a8fc` and mounted at `/mnt/backup-a`. On
   2026-12-05 the owner enabled A as the native B→A local pull replica. It is an
-  older disk (35,707 power-on hours) with recurring ATA link/FLUSH/READ resets;
-  its SMART reallocated/pending/CRC counters are clean, but that does not certify
-  the SATA path or a full restore. A is not a proven restore source while B is
+  older disk (35,707 power-on hours) with recurring ATA link/FLUSH/READ resets
+  (43 ATA2 exceptions in the 14 days to 2026-12-05); its SMART
+  reallocated/pending/CRC counters are clean, but that does not certify the SATA
+  path or a full restore. A is not a proven restore source while B is
   authoritative.
 - Legacy tank copies remain offline. A and B are both required CT101 mounts, so
   a missing A fails the PBS start closed; recovering B-only service requires a
