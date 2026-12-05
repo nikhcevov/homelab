@@ -65,10 +65,11 @@ SQLite tables:
 ## Retention and resource budget
 
 - Prometheus stays at 30 days; no retention change.
-- Metric archive: 60 s step, 730 days, measured at ~5.7 GB/year for the current
-  catalogue (1,035 series, 11,385 rows and 108 KB gzip for a 10-minute sample on
-  2026-12-03). Set `ARCHIVE_STEP_SECONDS=300` to cut storage roughly fivefold if
-  capacity work matters more than short spikes.
+- Metric archive: 60 s step, 730 days. A 10-minute sample on 2026-12-03 produced
+  11,385 rows / 108 KB gzip; the 20-day backfill on 2026-12-05 produced 203 MB
+  (about 3.7 GB/year for the current catalogue). Set `ARCHIVE_STEP_SECONDS=300`
+  to cut storage roughly fivefold if capacity work matters more than short
+  spikes.
 - Events, feedback, incidents and topology: kept indefinitely; they are small.
 - Raw Loki logs are unchanged at 720 hours.
 - Container cap: `384m` memory, `1.0` CPU, 128 PIDs. The collector is one

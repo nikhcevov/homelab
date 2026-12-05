@@ -163,14 +163,14 @@ class Handler(BaseHTTPRequestHandler):
         self._json(404, {"error": "not found"})
 
     def do_POST(self) -> None:
-        if not self._authorized():
+        parsed = urlparse(self.path)
+        if parsed.path != "/grafana/alerts" and not self._authorized():
             self._json(401, {"error": "unauthorized"})
             return
         payload = self._body()
         if payload is None:
             self._json(400, {"error": "a JSON object body is required"})
             return
-        parsed = urlparse(self.path)
         try:
             if parsed.path == "/grafana/alerts":
                 inserted = 0
