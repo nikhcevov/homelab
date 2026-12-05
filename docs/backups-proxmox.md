@@ -13,14 +13,19 @@ Sources of truth: [PBS role](../roles/pve_pbs/),
 See also the [historical migration gates](archive/proxmox-migration.md#migration-plan)
 and [dated backup cutover evidence](archive/backup-cutover.md).
 
-**Temporary B-only protection accepted on2026-11-19.** Full VM/filesystem recovery
-and natural HDD standby/real-backup wake passed; A's hardware path remains untrusted.
-The owner approved B as the temporary sole active PBS datastore, with A offline.
-Native VM/file backup, freshness and PBS maintenance schedules are now enabled.
-This is one active local repository, not dual-copy or off-site protection.
-Restic histories and original datasets remain preserved; follow
-[current acceptance evidence](status.md). Dated prior workflows are preserved in
-[backup cutover history](archive/backup-cutover.md), not pending operational stages.
+**B remains the authoritative primary; A is a best-effort local secondary.**
+Full VM/filesystem recovery and natural HDD standby/real-backup wake passed for
+B on 2026-11-19. On 2026-12-05 the owner enabled A as a native pull replica and
+mounted it at `/mnt/backup-a/pbs` with XFS UUID
+`c18993e3-fdb2-412f-afaa-ea784b28a8fc`. A is an older disk with recurring ATA
+link/FLUSH/READ resets; its SMART media counters are clean but that does not
+certify the SATA path or a full restore. B stays the only accepted restore
+source until A has its own isolated recovery proof. Two local copies still share
+the host, controller and site failure domain; there is no off-site copy.
+Native VM/file backup, freshness, PBS maintenance and B→A sync are enabled.
+Follow [current acceptance evidence](status.md). Dated prior workflows are
+preserved in [backup cutover history](archive/backup-cutover.md), not pending
+operational stages.
 
 ## Ownership and coverage
 
@@ -28,7 +33,7 @@ Restic histories and original datasets remain preserved; follow
 | --- | --- | --- |
 | Native snapshot-mode VM100 backup to vault-b | OS/EFI, Docker/appdata, managed photos and files disks | Not host/PBS bootstrap or external media |
 | Small PBS `host/pve-recovery` backup | PVE/PBS recovery configuration and remote VPS/HA/router collector | Independent source generations, not one transaction with VM100 |
-| Optional native secondary sync | Disabled; no healthy secondary configured | No current second active repository or off-site copy |
+| Native B→A local pull sync | Enabled on 2026-12-05; `remove-vanished=false`, no schedule of its own | A is best-effort, not proven for restore, and shares the host/site with B |
 | Original datasets, legacy PBS/Restic histories | Preserved rollback/recovery evidence during migration | Not proof of current PBS-only coverage |
 
 The active collector policy currently covers VPN/HA and router-srt/router-krm.
@@ -56,46 +61,51 @@ The two existing10 TB XFS disks are not a mirror and are never reformatted:
 
 | Store | Participation | Host directory → CT101 directory | Existing filesystem UUID |
 | --- | --- | --- | --- |
-| vault-a | Inactive/offline after recurring errors | `/mnt/vault/pbs` → `/mnt/datastore/vault-a` | `6d3f33cb-faaf-4497-8131-2f40f07cfbbd` |
-| vault-b | Accepted temporary sole active primary | `/mnt/backup-b/pbs` → `/mnt/datastore/vault-b` | `d0347cdb-9c3b-41e8-88ce-498367a6f038` |
+| vault-a | Best-effort local secondary; older disk with ATA link resets | `/mnt/backup-a/pbs` → `/mnt/datastore/vault-a` | `c18993e3-fdb2-412f-afaa-ea784b28a8fc` |
+| vault-b | Authoritative primary | `/mnt/backup-b/pbs` → `/mnt/datastore/vault-b` | `d0347cdb-9c3b-41e8-88ce-498367a6f038` |
 
-Use only each disk's `pbs` subdirectory; preserve `/mnt/vault/restic` and all
-other migration trees on B. Datastore binds are excluded from CT backups.
+Use only each disk's `pbs` subdirectory; preserve all other migration trees on B.
+The old `/mnt/vault` tree is empty and the previous A Restic repository is not
+present; do not present `vault_restic_password` alone as recovery material.
+Datastore binds are excluded from CT backups.
 Unprivileged CT backup UID/GID34 maps to host100034. Only an empty datastore
 root may receive that ownership automatically; never recursively chown history.
 The mount guard rejects wrong UUID/filesystem, read-only mounts, `noatime`,
 symlink redirection and root-filesystem fallback. PBS GC needs access-time updates.
 
 `pve_pbs_datastores` retains each identity and stable `mount_index`, with explicit
-`enabled` participation. Only B is enabled; selected primary must be enabled.
-Inactive A and legacy tank remain offline recovery assets, not CT startup,
-mount-guard, maintenance or HDD-policy dependencies. Exact managed binds are
-retired without deleting datastore configuration or contents; foreign bind
-identities refuse reconciliation. Slots remain legacy0, A1, B2.
+`enabled` participation. Both A and B are enabled; B is the selected primary.
+Legacy tank remains offline and is not a CT startup, mount-guard, maintenance or
+HDD-policy dependency. Exact managed binds are retired without deleting
+datastore configuration or contents; foreign bind identities refuse
+reconciliation. Slots remain legacy0, A1, B2.
 
-With `pve_pbs_secondary_datastore` empty, no sync runs and no replica success is
-published. A future healthy enabled secondary can use native root-namespace
-local pull with owner `pve@pbs!pve` and `remove-vanished=false`, after independent
-recovery proof. PVE uses `keep-all=1`; server-owned prune/GC/verification owns
-retention, not the backup token. A later remote PBS is separate work; the current
-single local repository does not protect against loss of the host/site.
+`pve_pbs_secondary_datastore` selects A, so the coordinator validates/runs the
+native root-namespace pull `homelab-vault-b` with owner `pve@pbs!pve` and
+`remove-vanished=false`. It publishes replica success only after both same points
+and all archives exist on A. A's own prune/GC/verify jobs are enabled, but B
+remains retention authority and no deletion propagates from A to B. PVE uses
+`keep-all=1`; server-owned maintenance owns retention, not the backup token.
+This is two local copies, not off-site or host-loss protection.
 
 ### Retained legacy repository
 
-The old XFS repository `/mnt/vault/restic` and `vault_restic_password` remain
-recovery assets, not the destination of the new recurring pipeline. Preserve an
-offline password/vault-unlock copy; backing up a password inside its own encrypted
-repository cannot bootstrap recovery. Historical automatic Restic retention used
-host `pve-backup` plus tag `pve-owned`; do not run that retired retention workflow
-or broaden it to Unraid/migration points. Never initialize, forget or prune the
-retained repository as part of recovery. Dated snapshot IDs, refresh measurements
-and restore results are in [cutover history](archive/backup-cutover.md#retained-legacy-repository)
-and the [pre-cutover refresh](archive/proxmox-migration.md#independent-pre-cutover-vault-refresh).
+The previous A Restic repository at `/mnt/vault/restic` is no longer present:
+`/mnt/vault` is empty after A was recreated for PBS (observed 2026-12-05).
+`vault_restic_password` remains in the vault but is not a repository and cannot
+recover data by itself. Preserve any independently validated Restic copy
+elsewhere; never initialize, forget or prune a surviving copy, and do not present
+the stored password as backup protection. Historical automatic Restic retention
+used host `pve-backup` plus tag `pve-owned`; do not run that retired retention
+workflow or broaden it to Unraid/migration points. Dated snapshot IDs, refresh
+measurements and restore results are in
+[cutover history](archive/backup-cutover.md#retained-legacy-repository) and the
+[pre-cutover refresh](archive/proxmox-migration.md#independent-pre-cutover-vault-refresh).
 
-For read-only legacy recovery, identify the original disk by UUID before accessing
-`/mnt/vault/restic`; A is quarantined, so do not attach/use it automatically.
-Prefer an independently validated preserved copy. On an authorized recovery host,
-use a trusted compatible Restic binary and a protected offline password file
+For read-only legacy recovery, use an independently validated preserved copy;
+the old `/mnt/vault/restic` path is not mounted on this host. On an authorized
+recovery host, use a trusted compatible Restic binary and a protected offline
+password file
 (the historical Unraid location was `/boot/config/restic/password`, master secret
 `vault_restic_password`). Keep source repository and restore destination distinct:
 
@@ -229,9 +239,10 @@ throughout recovery acceptance and require verified parity before final mounts.
    procedures remain in [cutover history](archive/backup-cutover.md#provision-without-automatic-schedules);
    they are not recurring backup steps.
 2. Verify physical identities, free space and existing XFS against
-   [PBS inventory](../inventory/group_vars/pve/pbs.yml). Keep A/tank identity
-   records with `enabled: false`, B enabled/selected and secondary empty.
-   Preserve all non-PBS directories; do not format either disk.
+   [PBS inventory](../inventory/group_vars/pve/pbs.yml). Keep legacy tank
+   `enabled: false`; A and B enabled with B selected and A as secondary only
+   after its ATA path and contents are checked. Preserve all non-PBS
+   directories; do not format either disk.
 3. Provision/reconcile PBS with schedules and standby off:
 
    ```bash
@@ -307,10 +318,11 @@ After full B VM/archive and filesystem recovery proof, preserved histories and
 readiness review, reconcile `pve_pbs_backup_mode=snapshot`, schedules and
 `pve_backup_enabled=true` through inventory/scoped `pbs`/`backup` applies.
 Extra-vars do not persist; inventory controls subsequent reconciliation.
-Inactive A/tank remain offline with no CT bind/start dependency; their data is
-not deleted. Enable B standby only after those gates and observe real sleep/wake
-including maintenance. Record evidence before describing this temporary
-single-repository setup as accepted; never describe it as two-copy protection.
+Legacy tank remains offline with no CT bind/start dependency; its data is not
+deleted. A and B are enabled, but A is best-effort and its independent restore
+proof is outstanding. Enable HDD standby only after the gates and observe real
+sleep/wake including maintenance. Record evidence before describing this as
+two-local-copy protection; never describe it as off-site or host-loss protection.
 
 Historical capacity measurements, prior timer activation and first scheduled-night
 Restic/PBS recovery results are retained in [cutover history](archive/backup-cutover.md#observed-automation-activation--2026-11-15).
@@ -344,11 +356,11 @@ commands and resume aliases are not part of the current interface.
 
 Acceptance must establish all of the following:
 
-- Enabled B's exact XFS identity and CT startup guard survive reboot without
-  empty fallback; inactive A/tank are not required for appliance startup.
+- Enabled A and B exact XFS identities and the CT startup guard survive reboot
+  without empty fallback; inactive tank is not required for appliance startup.
 - Native VM taskOK, matching current B point and all five OS/appdata/EFI/photos/files
-  image indexes; current B host point with both pxar indexes. A future configured
-  secondary additionally needs both exact points/all archives there.
+  image indexes; current B host point with both pxar indexes. The configured A
+  secondary additionally needs both exact points and all archives there.
 - Recovery/collector archives actually extracted into a protected destination and
   inspected, with fresh matching upstream archives, not only catalog entries.
 - Real isolated B VM recovery, current database/application state and
@@ -368,15 +380,14 @@ logical SQL proofs are [historical](archive/backup-cutover.md#observed-migration
 
 ## Secondary copy and off-site protection
 
-The owner approved B as the temporary sole active PBS repository after A's
-recurring errors followed it to another SATA port. A successful A data restore
-does not certify its disk/tray/path. Keep A offline for repair/replacement and
-preserve its PBS/Restic history. No second active copy currently exists.
-
-Later, independently prove a healthy secondary before enabling native sync and
-claiming dual-copy protection. Preserve that disk's other migration trees and use
-no delete propagation. Two local disks still share host/site risk; remote PBS is
-separate work after an explicitly reviewed move and recovery test.
+On 2026-12-05 the owner recreated A for PBS and enabled it as a best-effort
+local secondary; B remains the authoritative primary. Native pull sync
+`homelab-vault-b` copies B→A with `remove-vanished=false`. A has recurring ATA
+link/FLUSH/READ resets even though its SMART reallocated/pending/CRC counters are
+clean, so a successful sync or SMART pass is not restore proof. Prefer B for
+restores until A passes an isolated recovery test; preserve any surviving A/B
+history. Two local disks still share host, controller and site risk; remote PBS
+is separate work after an explicitly reviewed move and recovery test.
 
 Google Drive is **cancelled after account loss**. Do not resume its copy or make
 Google API requests without renewed authorization. The partial seed is not usable
@@ -388,9 +399,10 @@ or deploy its old helpers. B is the primary, not a replica.
 ## Isolated VM restoration
 
 1. Select an exact completed VM point from primary **B**, recording its native
-   task, archive list and original VM storage configuration. A is untrusted/offline;
-   never automatically restore from A or treat it as an independent recovery copy.
-   Use an unused VMID, never overwrite VM100. Preserve **per-storage mappings**:
+   task, archive list and original VM storage configuration. A is best-effort and
+   has no isolated recovery proof; never automatically restore from A or treat it
+   as an independent recovery copy. Use an unused VMID, never overwrite VM100.
+   Preserve **per-storage mappings**:
    root/appdata/EFI originally use `local-zfs`, photos/files use `tank-vm`.
    Do not restore all disks with `--storage local-zfs`: it would redirect the
    multi-TB bulk disks onto the SSD. With original storage IDs available, omit
@@ -426,26 +438,27 @@ or deploy its old helpers. B is the primary, not a replica.
 
 ## Single backup-disk failure
 
-Only enabled datastore mounts are mandatory for CT101 startup. In the temporary
-B-only configuration, missing A must not block PBS; missing B must fail closed
-rather than expose an empty fallback. An offline historical store is not a
-current independent copy.
+Both enabled datastore mounts are in CT101's `RequiresMountsFor`, so a missing
+A or B fails the container start rather than exposing an empty datastore path.
+This is deliberate fail-closed protection. B data remains on its filesystem when
+A is the failed disk; recovering service requires a reviewed inventory/bind
+change, not mounting an empty directory.
 
 1. Preserve evidence and stop backup/sync/maintenance schedules. Inspect active
    tasks before stopping the CT; do not force standby during I/O.
 2. Verify any surviving copy by recorded UUID and existing PBS contents. Never
    format it, substitute an empty directory or recursively change ownership.
-3. Retain identity records, disable failed stores, enable/select only the verified
-   survivor and clear the secondary. Keep original indices, schedules/standby off.
-   Reconciliation retires only exact inactive binds and startup dependencies;
-   mismatched foreign binds require operator recovery, not deletion. Preserve
-   unavailable store configurations/data offline.
+3. For an A failure while B is healthy, disable A and clear the secondary in
+   inventory, then reconcile `pbs`/`backup` so the CT no longer requires the A
+   bind. Do not delete A's datastore configuration or contents. If B fails while
+   A is healthy, disable B only after deciding whether A is trustworthy enough
+   to serve restores; A has no completed isolated recovery proof.
 4. Read/restore through the surviving native PBS/PVE storage with pinned TLS and
    authorized identity. Primary-only completion/freshness still require current
    VM/file evidence; no replica receipt is forged. Re-arm only after fresh backup
    and recovery proof for the surviving configuration.
-5. Repair/replace the failed copy. Enable a secondary only after native sync and
-   its own recovery proof; until then report one active local repository.
+5. Repair/replace the failed copy. Re-enable a secondary only after native sync
+   and its own recovery proof; until then report one active local repository.
 
 ## SSD-loss bootstrap
 
@@ -462,12 +475,13 @@ do not assume either PBS or its normal backup token survived.
    private bridge/filtering and recovery access. Import surviving `tank` without
    recreating it if available, and recreate `local-zfs` on the replacement SSD.
    Backup access itself must not depend on importing the mirror or `/tank/pbs`.
-3. Discover B by its recorded UUID and inspect mounts read-only first; A remains
-   quarantined unless separately diagnosed and explicitly approved for recovery.
-   Preserve contents. For normal PBS service, unmount any
-   `ro,norecovery` inspection mount and mount fresh RW with access-time updates.
-   Never format or create an empty replacement store. Use the existing
-   `pbs` directories and PBS datastore reuse, not initialization of lost history.
+3. Discover B by its recorded UUID and inspect mounts read-only first. A is a
+   best-effort secondary; use it only after separate identity, link and content
+   checks and explicit approval, and prefer B for the primary restore. Preserve
+   contents. For normal PBS service, unmount any `ro,norecovery` inspection
+   mount and mount fresh RW with access-time updates. Never format or create an
+   empty replacement store. Use the existing `pbs` directories and PBS datastore
+   reuse, not initialization of lost history.
 4. Rebuild unprivileged CT101/PBS4 with only verified approved surviving binds and schedules/
    standby off, or bootstrap compatible PBS under controlled administration.
    Existing disk data has host UID/GID**100034** for guest `backup`**34**:

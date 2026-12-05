@@ -77,7 +77,7 @@ Seven-day disk history from Prometheus (`smartctl_device_temperature`):
 
 | Disk | Model | Max | Avg |
 | --- | --- | ---: | ---: |
-| `sdb` | Toshiba MG06ACA10TE 10 TB (PBS A, quarantined) | 40 C | 37.6 C |
+| `sdb` | Toshiba MG06ACA10TE 10 TB (PBS A, best-effort secondary) | 40 C | 37.6 C |
 | `sdc` | WD80EFZZ 8 TB (`tank` mirror) | 42 C | 39.3 C |
 | `sdd` | ST8000VN004 8 TB (`tank` mirror) | 46 C | 41.8 C |
 | `sde` | Toshiba MG06ACA10TE 10 TB (PBS B) | 48 C | 43.7 C |

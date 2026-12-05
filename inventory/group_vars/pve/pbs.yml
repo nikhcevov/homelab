@@ -1,5 +1,6 @@
 ---
-# Temporary B-only protection; A remains quarantined and no replica is claimed.
+# B remains the primary; A is a temporary local secondary copy on an old disk.
+# A is not off-site protection; monitor its health and keep B authoritative.
 pve_pbs_enabled: true
 # Final desired state; override schedules and standby off until B acceptance passes.
 pve_pbs_schedules_enabled: true
@@ -11,7 +12,7 @@ pve_pbs_root_storage: local-zfs
 pve_pbs_root_size: 16
 pve_pbs_template_storage: local
 pve_pbs_datastore: vault-b
-pve_pbs_secondary_datastore: ''
+pve_pbs_secondary_datastore: vault-a
 pve_pbs_sync_job: homelab-vault-b
 # Retain inactive datastore identities, configuration and all existing history.
 # Explicit participation and indices keep retired filesystems out of CT boot.
@@ -26,12 +27,12 @@ pve_pbs_datastores:
     fstype: zfs
     maintenance: false
   - name: vault-a
-    enabled: false
+    enabled: true
     mount_index: 1
-    host_path: /mnt/vault/pbs
+    host_path: /mnt/backup-a/pbs
     guest_path: /mnt/datastore/vault-a
-    mountpoint: /mnt/vault
-    source: UUID=6d3f33cb-faaf-4497-8131-2f40f07cfbbd
+    mountpoint: /mnt/backup-a
+    source: UUID=c18993e3-fdb2-412f-afaa-ea784b28a8fc
     fstype: xfs
     maintenance: true
     device: /dev/disk/by-id/ata-TOSHIBA_MG06ACA10TE_28W0A2QGFKQE

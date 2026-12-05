@@ -2,8 +2,9 @@
 
 [Repository overview](../README.md)
 
-Accepted state: **2026-11-19**. This summarizes recorded acceptance, not a new
-runtime health check or an observed subsequent scheduled night.
+Accepted state: **2026-11-19**; backup topology updated **2026-12-05**. This
+summarizes recorded acceptance, not a new runtime health check or an observed
+subsequent scheduled night.
 The complete original dated record is preserved in
 [migration checkpoints](archive/migration-checkpoints.md).
 
@@ -13,7 +14,7 @@ The complete original dated record is preserved in
 | --- | --- |
 | Hypervisor | PVE `great-hornbill`; management SSH/8006 tailnet-only |
 | Docker | VM100 `docker-1`; 13 production stacks / 40 containers; timezone `Asia/Yerevan`; configured healthchecks healthy at acceptance |
-| PBS | CT101; temporary sole primary B; only B's `mp2` attached |
+| PBS | CT101; B authoritative primary; A best-effort local secondary with recurring ATA link errors; no off-site copy |
 | Router | Physical `router-trvl`; exit/DNS `router-srt`; no router VM on `great-hornbill` |
 | Storage | SSD root/appdata; guest-local ext4 photos/files on `tank` ZFS mirror; replaceable media on private NFS |
 | Access | Public HTTPS/game ingress targets VM100; manual-client `home.arpa` DNS works |
@@ -65,15 +66,21 @@ ext4) without stopping Docker or SMB.
 
 ## Backup coverage and schedules
 
-**One active local B repository is temporarily accepted. There is no healthy
-second repository or off-site copy.**
+**B is the authoritative local primary; A is a best-effort local secondary.
+There is no off-site copy and no host/site-loss protection.**
 
 - B: 10 TB Toshiba, serial `19L0A0EDFHLG`,
   XFS UUID `d0347cdb-9c3b-41e8-88ce-498367a6f038`.
-- A: serial `28W0A2QGFKQE`,
-  XFS UUID `6d3f33cb-faaf-4497-8131-2f40f07cfbbd`, quarantined after recurring
-  errors followed the disk across bays. A/tank copies remain offline, with no
-  CT101 startup dependency. They are not accepted redundant protection.
+- A: 10 TB Toshiba, serial `28W0A2QGFKQE`, recreated with XFS UUID
+  `c18993e3-fdb2-412f-afaa-ea784b28a8fc` and mounted at `/mnt/backup-a`. On
+  2026-12-05 the owner enabled A as the native B→A local pull replica. It is an
+  older disk (35,707 power-on hours) with recurring ATA link/FLUSH/READ resets;
+  its SMART reallocated/pending/CRC counters are clean, but that does not certify
+  the SATA path or a full restore. A is not a proven restore source while B is
+  authoritative.
+- Legacy tank copies remain offline. A and B are both required CT101 mounts, so
+  a missing A fails the PBS start closed; recovering B-only service requires a
+  reviewed inventory/bind change, not an empty fallback.
 - Native PBS protects VM100's OS, appdata and managed photos/files disks.
   Routine backups use `snapshot` mode and QGA filesystem freeze/thaw, without
   stopping containers or rebooting/stopping the VM. Database recovery replays
@@ -83,9 +90,11 @@ second repository or off-site copy.**
   Travel `router-trvl` / planned `router-evn` collection remains excluded by
   explicit owner approval; the device is reachable again as of 2026-12-02.
   Its old archives remain; no current coverage is claimed.
-- Replaceable media is outside this coverage.
-  Original photos/files datasets, migration copies, legacy Restic/PBS history
-  and the Unraid USB remain preserved; historical staging is not live authority.
+- Replaceable media is outside this coverage. Original photos/files datasets,
+  B migration copies, PBS history and the Unraid USB remain preserved.
+  The old `/mnt/vault/restic` path is no longer present after A was recreated;
+  `vault_restic_password` alone is not a repository or recovery protection.
+  Historical staging is not live authority.
 - Restic is not part of routine backup operation. Google Drive was abandoned
   after account loss; its incomplete seed is not recoverable protection.
   Backup encryption is not enabled by owner decision.
@@ -134,9 +143,9 @@ remain. This repository cleanup does not deploy, revoke keys or delete data.
 
 ## Remaining risks and next actions
 
-1. Establish and independently restore-test a healthy second copy and an off-site
-   copy. Keep A quarantined pending a separately approved hardware decision;
-   successful integrity reads did not clear its recurring reliability fault.
+1. Establish an off-site copy and separately restore-test A. A is active as a
+   best-effort local secondary, but its recurring ATA link resets and lack of an
+   isolated restore proof mean B remains the only accepted restore source.
    Preserve existing copies, old recovery history and the Unraid USB.
 2. Observe subsequent scheduled VM/file and maintenance cycles; monitor backup
    age, source-archive generation/freshness, capacity and alert delivery. The

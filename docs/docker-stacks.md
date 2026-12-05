@@ -28,8 +28,9 @@ This storage boundary is now deployed: all34 original containers resumed after
 the immutable seed, frozen final delta and local mount cutover. Both data disks
 have `backup=1`; staging mounts are gone. Configured healthchecks, four core HTTP
 services, four PostgreSQL clusters and GPU checks passed. Originals are retained
-for recovery. Full B-primary VM restore acceptance passed; A remains quarantined.
-See [current acceptance](status.md) for dated evidence and protection limits.
+for recovery. Full B-primary VM restore acceptance passed; A is an active but
+best-effort local PBS secondary, not a proven restore source. See
+[current acceptance](status.md) for dated evidence and protection limits.
 
 PostgreSQL and SQLite files stay local to the guest. Neither placing NFS on the
 same physical machine nor using `hard` makes it suitable for these databases.

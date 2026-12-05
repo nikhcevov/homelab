@@ -131,15 +131,19 @@ SSD `local-zfs` continues to hold root/appdata/EFI. Only replaceable media stays
 and excluded from PBS. Dataset/export authority is
 [storage inventory](../inventory/group_vars/pve/storage.yml).
 
-The owner approved PBS CT101 with B `/mnt/backup-b/pbs` as the temporary sole
-active datastore after A's recurring errors. A `/mnt/vault/pbs` and legacy
-`/tank/pbs` histories remain untouched/offline. [PBS inventory](../inventory/group_vars/pve/pbs.yml)
+The owner approved PBS CT101 with B `/mnt/backup-b/pbs` as the authoritative
+primary and A `/mnt/backup-a/pbs` as a best-effort local secondary. A was
+recreated with XFS UUID `c18993e3-fdb2-412f-afaa-ea784b28a8fc`; the old
+`/mnt/vault` tree is empty and legacy `/tank/pbs` remains offline. A has
+recurring ATA link/FLUSH/READ resets while its SMART media counters remain
+clean, so it is a second local copy, not a proven restore source and not
+off-site protection. [PBS inventory](../inventory/group_vars/pve/pbs.yml)
 retains explicit slots0 legacy tank,1 A,2 B and boolean `enabled` participation.
 Only enabled stores supply bind/startup/guard and HDD-policy dependencies; exact
 inactive binds are retired without deleting data/configuration. PBS must not
-require A or the old mirror-backed bind to start. B is local, not off-site or
-dual-copy protection. Its native restore and120-minute standby/real-backup wake
-acceptance passed; follow [current evidence and remaining risks](status.md).
+require A or the old mirror-backed bind to start. B's native restore and
+120-minute standby/real-backup wake acceptance passed; A's independent restore
+proof is still outstanding. Follow [current evidence and remaining risks](status.md).
 
 `pve-guests.service` starts after NFS and stops before NFS during host shutdown.
 The dependency is `Wants`, not `Requires`: restarting NFS must not invoke PVE's

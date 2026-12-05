@@ -32,10 +32,11 @@ Follow the [existing-node cutover](docs/edge.md#existing-node-identity-cutover)
 before deployment.
 
 OS/appdata live on SSD; photos/files use managed ext4 VM disks on the HDD ZFS
-mirror. Native PBS protects those disks without stopping containers. Backup
-schedules are active on the temporary B-only primary; A is quarantined and no
-second/off-site copy is currently accepted. See [current acceptance](docs/status.md)
-and the [backup/recovery guide](docs/backups-proxmox.md).
+mirror. Native PBS protects those disks without stopping containers. B is the
+authoritative primary; A is a best-effort local secondary on an older disk with
+recurring ATA link errors, so no off-site copy or dual-site protection is
+claimed. See [current acceptance](docs/status.md) and the
+[backup/recovery guide](docs/backups-proxmox.md).
 
 ## Principles
 
@@ -65,6 +66,7 @@ and the [backup/recovery guide](docs/backups-proxmox.md).
 | [Monitoring](docs/monitoring.md) | Internal cron/ntfy checks and external Gatus watcher |
 | [Notifications](docs/notifications.md) | Shared ntfy title, body, severity and tag style |
 | [Observability](docs/observability.md) | Local Grafana/Prometheus/Loki stack and host agents |
+| [Telemetry archive](docs/telemetry.md) | Long-term metric/event archive for later anomaly models |
 | [OpenWrt routers](docs/openwrt.md) | LAN bootstrap, exit nodes, Wi-Fi, upgrades and management |
 | [Docker stacks](docs/docker-stacks.md) | Compose layout, secrets, deploy and verification |
 | [Proxmox host](docs/pve-host.md) | Host tuning, ZFS pools, NFS exports, UPS |

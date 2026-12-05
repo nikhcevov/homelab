@@ -39,14 +39,16 @@ class NativeTopology:
         self.configuration = configuration
         self.running = True
         self.tasks = []
+        self.inactive = {"tank"}
         self.datastores = [
             {"name": "tank", "path": "/mnt/datastore/tank", "gc-schedule": "08:00", "prune-schedule": "07:00"},
             {"name": "vault-a", "path": "/mnt/datastore/vault-a", "gc-schedule": "08:00"},
+            {"name": "vault-b", "path": "/mnt/datastore/vault-b", "gc-schedule": "08:00"},
         ]
         self.jobs = {
-            "verify-job": [{"id": "old-verify", "store": "vault-a", "schedule": "sun 10:00"}],
+            "verify-job": [{"id": "old-verify", "store": "tank", "schedule": "sun 10:00"}],
             "prune-job": [{"id": "old-prune", "store": "tank", "disable": False}],
-            "sync-job": [{"id": "homelab-vault-b", "store": "vault-b", "remote-store": "vault-a", "schedule": "09:00"}],
+            "sync-job": [{"id": "homelab-vault-b", "store": "vault-a", "remote-store": "vault-b", "remove-vanished": False}],
         }
 
     def run(self, args, **kwargs):
@@ -81,7 +83,7 @@ class NativeTopology:
             if self.tasks:
                 raise AssertionError("The CT must not stop with active PBS tasks")
             for row in self.datastores:
-                if not row.get("maintenance-mode", "").startswith("type=offline"):
+                if row["name"] in self.inactive and not row.get("maintenance-mode", "").startswith("type=offline"):
                     raise AssertionError("Inactive stores must be offline before shutdown")
             self.running = False
         elif args[:3] == ["pct", "set", "101"]:
@@ -114,12 +116,16 @@ class TopologyValidation(unittest.TestCase):
                     provision(pve_pbs_datastores=stores)
 
     def test_primary_must_be_enabled_and_secondary_is_optional_but_distinct_and_enabled(self):
-        self.assertEqual(provision().SECONDARY, "")
-        for primary, secondary in (("vault-a", ""), ("vault-b", "vault-b"),
-                                   ("vault-b", "vault-a"), ("vault-b", "foreign"),
+        self.assertEqual(provision().SECONDARY, "vault-a")
+        self.assertEqual(provision(pve_pbs_datastore="vault-a", pve_pbs_secondary_datastore="").SECONDARY, "")
+        for primary, secondary in (("vault-a", "vault-a"), ("vault-b", "vault-b"),
+                                   ("vault-b", "foreign"), ("foreign", "vault-a"),
                                    ("vault-b", None), ("vault-b", False)):
             with self.subTest(primary=primary, secondary=secondary), self.assertRaises(RuntimeError):
                 provision(pve_pbs_datastore=primary, pve_pbs_secondary_datastore=secondary)
+        self.stores[1]["enabled"] = False
+        with self.assertRaises(RuntimeError):
+            provision(pve_pbs_datastores=self.stores, pve_pbs_secondary_datastore="vault-a")
         self.stores[1]["enabled"] = True
         enabled = provision(pve_pbs_datastores=self.stores, pve_pbs_secondary_datastore="vault-a")
         self.assertEqual(enabled.SECONDARY, "vault-a")
@@ -134,7 +140,8 @@ class BindRetirement(unittest.TestCase):
         self.baseline = (
             "description: homelab-managed-pbs/v1\nunprivileged: 1\n"
             "mp0: /tank/pbs,mp=/mnt/datastore/tank,backup=0\n"
-            "mp1: /mnt/vault/pbs,mp=/mnt/datastore/vault-a,backup=0\n"
+            "mp1: /mnt/backup-a/pbs,mp=/mnt/datastore/vault-a,backup=0\n"
+            "mp2: /mnt/backup-b/pbs,mp=/mnt/datastore/vault-b,backup=0\n"
             "mp9: /srv/foreign,mp=/srv/foreign,backup=0\n"
         )
         self.configuration.write_text(self.baseline)
@@ -148,19 +155,25 @@ class BindRetirement(unittest.TestCase):
         self.reconcile()
         self.assertEqual(self.configuration.read_text(),
                          "description: homelab-managed-pbs/v1\nunprivileged: 1\n"
-                         "mp9: /srv/foreign,mp=/srv/foreign,backup=0\n"
-                         "mp2: /mnt/backup-b/pbs,mp=/mnt/datastore/vault-b,backup=0\n")
+                         "mp1: /mnt/backup-a/pbs,mp=/mnt/datastore/vault-a,backup=0\n"
+                         "mp2: /mnt/backup-b/pbs,mp=/mnt/datastore/vault-b,backup=0\n"
+                         "mp9: /srv/foreign,mp=/srv/foreign,backup=0\n")
         self.assertFalse(self.native.running)
-        self.assertEqual(len(self.native.datastores), 2)
-        self.assertTrue(all("gc-schedule" not in row for row in self.native.datastores))
-        self.assertTrue(all("prune-schedule" not in row for row in self.native.datastores))
+        self.assertEqual(len(self.native.datastores), 3)
+        tank = next(row for row in self.native.datastores if row["name"] == "tank")
+        self.assertEqual(tank["maintenance-mode"], "type=offline")
+        self.assertNotIn("gc-schedule", tank)
+        self.assertNotIn("prune-schedule", tank)
+        for name in ("vault-a", "vault-b"):
+            store = next(row for row in self.native.datastores if row["name"] == name)
+            self.assertNotIn("maintenance-mode", store)
         self.assertNotIn("schedule", self.native.jobs["verify-job"][0])
         self.assertEqual(self.native.jobs["prune-job"][0]["disable"], "true")
         self.assertNotIn("schedule", self.native.jobs["sync-job"][0])
 
     def test_foreign_bind_drift_refuses_before_any_native_command_or_mutation(self):
         for old, new in (
-            ("/mnt/vault/pbs,", "/srv/foreign-a,"),
+            ("/mnt/backup-a/pbs,", "/srv/foreign-a,"),
             ("mp=/mnt/datastore/vault-a", "mp=/srv/foreign-a"),
             ("vault-a,backup=0", "vault-a,backup=0,ro=1"),
             ("mp1:", "mp8:"),
@@ -199,6 +212,7 @@ class BindRetirement(unittest.TestCase):
 
     def test_reconciled_active_ct_needs_no_inactive_path_or_guest_probe(self):
         self.configuration.write_text(
+            "mp1: /mnt/backup-a/pbs,mp=/mnt/datastore/vault-a,backup=0\n"
             "mp2: /mnt/backup-b/pbs,mp=/mnt/datastore/vault-b,backup=0\n"
             "mp9: /srv/foreign,mp=/srv/foreign,backup=0\n"
         )
@@ -216,7 +230,7 @@ class PveStorageRetirement(unittest.TestCase):
             {"storage": "foreign", "type": "dir", "disable": 0},
         ]
         self.jobs = [
-            {"id": "homelab-vm100-pbs", "storage": "pbs-vault-a", "enabled": 1},
+            {"id": "homelab-vm100-pbs", "storage": "pbs-tank", "enabled": 1},
             {"id": "unrelated-backup", "storage": "foreign", "enabled": 1},
         ]
 
@@ -238,12 +252,12 @@ class PveStorageRetirement(unittest.TestCase):
         with patch("subprocess.run", side_effect=self.native_run):
             self.module.retire_pve_storages(self.storages)
         self.assertEqual([(row["storage"], row["disable"]) for row in self.storages],
-                         [("pbs-tank", 1), ("pbs-vault-a", 1), ("pbs-vault-b", 0), ("foreign", 0)])
+                         [("pbs-tank", 1), ("pbs-vault-a", 0), ("pbs-vault-b", 0), ("foreign", 0)])
         self.assertEqual([(row["id"], row["enabled"]) for row in self.jobs],
                          [("homelab-vm100-pbs", 0), ("unrelated-backup", 1)])
 
     def test_foreign_old_storage_identity_refuses_before_disabling_any_storage(self):
-        self.storages[1]["server"] = "192.0.2.99"
+        self.storages[0]["server"] = "192.0.2.99"
         with patch("subprocess.run", side_effect=AssertionError("Partial retirement before identity preflight")):
             with self.assertRaises(RuntimeError):
                 self.module.retire_pve_storages(self.storages)
