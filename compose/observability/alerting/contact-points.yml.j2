@@ -22,6 +22,12 @@ contactPoints:
             {{ end }}{% endraw %}
 
         disableResolveMessage: false
+      - uid: telemetry-alerts
+        type: webhook
+        settings:
+          httpMethod: POST
+          url: "http://telemetry-collector:9101/grafana/alerts"
+        disableResolveMessage: false
   - orgId: 1
     name: ntfy-critical
     receivers:
@@ -42,4 +48,10 @@ contactPoints:
             {{ end }}{{ if .CommonAnnotations.runbook_url }}- **Runbook:** {{ .CommonAnnotations.runbook_url }}
             {{ end }}{% endraw %}
 
+        disableResolveMessage: false
+      - uid: telemetry-critical
+        type: webhook
+        settings:
+          httpMethod: POST
+          url: "http://telemetry-collector:9101/grafana/alerts"
         disableResolveMessage: false

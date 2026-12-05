@@ -16,7 +16,7 @@ class GrafanaProvisioningTest(unittest.TestCase):
 
         group = rules["groups"][0]
         self.assertEqual(group["folder"], "Homelab Alerts")
-        self.assertEqual(len(group["rules"]), 20)
+        self.assertEqual(len(group["rules"]), 21)
         self.assertTrue(
             all(
                 rule["labels"]["severity"] in {"critical", "warning"}
@@ -45,5 +45,6 @@ class GrafanaProvisioningTest(unittest.TestCase):
         self.assertIn("{{ ntfy_url }}", template)
         self.assertIn("{{ ntfy_topic_alerts }}", template)
         self.assertIn("{{ ntfy_topic_critical }}", template)
+        self.assertIn("telemetry-collector:9101/grafana/alerts", template)
         self.assertNotIn("ntfy.sh/han-", template)
         self.assertNotIn("🚨", template)

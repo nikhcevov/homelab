@@ -45,3 +45,7 @@ scrape_configs:
       node: ["1"]
     static_configs:
       - targets: ["pve-exporter:9221"]
+
+  - job_name: telemetry
+    static_configs:
+      - targets: ["telemetry-collector:9101"]

@@ -1,0 +1,41 @@
+---
+- name: Ensure the telemetry Compose directory exists
+  ansible.builtin.file:
+    path: "{{ compose_root }}/telemetry"
+    state: directory
+    owner: root
+    group: root
+    mode: "0750"
+
+- name: Ensure the collector source directory exists
+  ansible.builtin.file:
+    path: "{{ compose_root }}/telemetry/collector"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Copy the collector source into the Compose directory
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: "{{ compose_root }}/telemetry/collector/{{ item | basename }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop: "{{ lookup('fileglob', playbook_dir + '/../compose/telemetry/collector/*.py', wantlist=True) | sort }}"
+  loop_control:
+    label: "{{ item | basename }}"
+
+- name: Collect source checksums for the restart fingerprint
+  ansible.builtin.stat:
+    path: "{{ item }}"
+    checksum_algorithm: sha256
+  delegate_to: localhost
+  become: false
+  loop: "{{ lookup('fileglob', playbook_dir + '/../compose/telemetry/collector/*.py', wantlist=True) | sort }}"
+  register: _telemetry_source_files
+  changed_when: false
+
+- name: Set the collector source version
+  ansible.builtin.set_fact:
+    telemetry_code_version: "{{ _telemetry_source_files.results | map(attribute='stat.checksum') | join('') | hash('sha256') }}"

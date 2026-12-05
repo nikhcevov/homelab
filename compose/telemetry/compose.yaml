@@ -1,0 +1,89 @@
+# Passive long-term telemetry archive. The collector only reads Prometheus,
+# Grafana and the Docker API; it is not in the alert delivery path.
+name: telemetry
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "20m"
+    max-file: "1"
+
+services:
+  collector:
+    container_name: telemetry-collector
+    image: python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7
+    restart: unless-stopped
+    mem_limit: 384m
+    cpus: 1.0
+    pids_limit: 128
+    init: true
+    stop_grace_period: 30s
+    user: "65534:65534"
+    read_only: true
+    tmpfs:
+      - /tmp:size=32m,mode=1777
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    env_file:
+      - .env
+    environment:
+      TZ: ${TZ}
+      TELEMETRY_CODE_VERSION: ${TELEMETRY_CODE_VERSION}
+      PYTHONDONTWRITEBYTECODE: "1"
+      PYTHONUNBUFFERED: "1"
+    command: ["python", "-u", "/app/telemetry.py", "serve"]
+    volumes:
+      - /opt/compose/telemetry/collector:/app:ro
+      - /mnt/appdata/telemetry:/data
+    ports:
+      - "127.0.0.1:9101:9101"
+    networks:
+      - telemetry
+      - observability
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - >-
+          import urllib.request;
+          urllib.request.urlopen('http://127.0.0.1:9101/health', timeout=5)
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    logging: *logging
+
+  docker-proxy:
+    container_name: telemetry-docker-proxy
+    image: tecnativa/docker-socket-proxy:3.4@sha256:027f9fa5ee70be5836eeaa10ce889d7a83f34a8db16a7f412818b92997e0beab
+    restart: unless-stopped
+    mem_limit: 32m
+    pids_limit: 64
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    environment:
+      TZ: ${TZ}
+      EVENTS: "1"
+      CONTAINERS: "1"
+      IMAGES: "1"
+      INFO: "1"
+      VERSION: "1"
+      POST: "0"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - telemetry
+    logging: *logging
+
+networks:
+  telemetry:
+    driver: bridge
+    internal: true
+  observability:
+    external: true
+    name: observability_observability

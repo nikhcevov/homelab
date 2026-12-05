@@ -4,6 +4,8 @@
 
 compose_root: /opt/compose
 compose_data_restored: false
+# Overridden by roles/telemetry; the default keeps a compose-only render valid.
+telemetry_code_version: "unmanaged"
 
 # Files are restored with the Unraid ownership; keeping 99:100 avoids a
 # recursive chown across appdata and the media library.
@@ -33,6 +35,10 @@ compose_directories:
   - path: "{{ compose_appdata }}/observability/loki/data"
     owner: "10001"
     group: "10001"
+    mode: "0750"
+  - path: "{{ compose_appdata }}/telemetry"
+    owner: "65534"
+    group: "65534"
     mode: "0750"
   - path: "{{ compose_appdata }}/sure/storage"
     owner: "1000"
@@ -68,6 +74,7 @@ compose_stacks:
   - order-manager
   - paperless
   - sure
+  - telemetry
   - vaultwarden
 
 # Code-owned compose extension files live beside the deployed definitions.

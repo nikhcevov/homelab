@@ -152,6 +152,18 @@ Use the alert's `component`, `severity`, and `instance` labels to pick the host.
 3. If the offset persists, step the clock only during a controlled window.
 4. Check virtualization host time sync if the guest cannot hold time.
 
+## Telemetry archive stale
+
+1. The collector is passive: alert delivery and dashboards still work while it
+   is stale.
+2. Check `docker ps --filter name=telemetry` and
+   `docker logs --tail=100 telemetry-collector` on `docker-1`.
+3. Confirm Prometheus is reachable from the collector and the `telemetry` scrape
+   target is `UP`.
+4. Check `/mnt/appdata/telemetry` for free space and write errors.
+5. Run `docker exec telemetry-collector python /app/telemetry.py health` and a
+   manual archive cycle if the process is healthy but the timestamp is old.
+
 ## Maintenance procedure
 
 There is no invented recurring maintenance window. For a planned change:
