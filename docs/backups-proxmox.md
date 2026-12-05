@@ -17,7 +17,9 @@ and [dated backup cutover evidence](archive/backup-cutover.md).
 Full VM/filesystem recovery and natural HDD standby/real-backup wake passed for
 B on 2026-11-19. On 2026-12-05 the owner enabled A as a native pull replica and
 mounted it at `/mnt/backup-a/pbs` with XFS UUID
-`c18993e3-fdb2-412f-afaa-ea784b28a8fc`. A is an older disk with recurring ATA
+`c18993e3-fdb2-412f-afaa-ea784b28a8fc`. The first manual coordinator cycle
+completed with a successful native B→A sync and matching points/archives on A;
+`homelab-backup freshness` passed. A is still an older disk with recurring ATA
 link/FLUSH/READ resets; its SMART media counters are clean but that does not
 certify the SATA path or a full restore. B stays the only accepted restore
 source until A has its own isolated recovery proof. Two local copies still share
@@ -33,7 +35,7 @@ operational stages.
 | --- | --- | --- |
 | Native snapshot-mode VM100 backup to vault-b | OS/EFI, Docker/appdata, managed photos and files disks | Not host/PBS bootstrap or external media |
 | Small PBS `host/pve-recovery` backup | PVE/PBS recovery configuration and remote VPS/HA/router collector | Independent source generations, not one transaction with VM100 |
-| Native B→A local pull sync | Enabled on 2026-12-05; `remove-vanished=false`, no schedule of its own | A is best-effort, not proven for restore, and shares the host/site with B |
+| Native B→A local pull sync | Enabled on 2026-12-05; first sync/proof passed; `remove-vanished=false`, no schedule of its own | A is best-effort, not proven for restore, and shares the host/site with B |
 | Original datasets, legacy PBS/Restic histories | Preserved rollback/recovery evidence during migration | Not proof of current PBS-only coverage |
 
 The active collector policy currently covers VPN/HA and router-srt/router-krm.

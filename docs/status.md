@@ -79,6 +79,11 @@ There is no off-site copy and no host/site-loss protection.**
   reallocated/pending/CRC counters are clean, but that does not certify the SATA
   path or a full restore. A is not a proven restore source while B is
   authoritative.
+- On 2026-12-05 13:47 +04 the manual coordinator cycle completed with exit 0:
+  the native B→A sync task was OK, both current host/VM points and all archives
+  were proven on A, `pbs-sync-latest.json` records `store=vault-a`,
+  `primary-store=vault-b`, and `homelab-backup freshness` passed. This is
+  replication proof, not an isolated A restore test.
 - Legacy tank copies remain offline. A and B are both required CT101 mounts, so
   a missing A fails the PBS start closed; recovering B-only service requires a
   reviewed inventory/bind change, not an empty fallback.
