@@ -56,12 +56,6 @@
       "enabled": false
     },
     {
-      // Besides Compose images, the repository has pinned Python, Ansible
-      // collection and GitHub Action versions. They stay manual.
-      "matchManagers": ["ansible-galaxy", "github-actions", "pip_requirements"],
-      "enabled": false
-    },
-    {
       // LinuxServer build tags carry a build suffix that is part of the
       // published version, not a compatibility variant.
       "matchDatasources": ["docker"],
