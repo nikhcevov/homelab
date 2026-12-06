@@ -33,9 +33,10 @@ before deployment.
 
 OS/appdata live on SSD; photos/files use managed ext4 VM disks on the HDD ZFS
 mirror. Native PBS protects those disks without stopping containers. B is the
-authoritative primary; A is a best-effort local secondary on an older disk with
-recurring ATA link errors, so no off-site copy or dual-site protection is
-claimed. See [current acceptance](docs/status.md) and the
+authoritative primary; A is disabled and its local copy is unverified after a
+failed 2026-12-06 verify on an older disk with recurring ATA link errors, so no
+off-site copy or multi-site protection is claimed. See
+[current acceptance](docs/status.md) and the
 [backup/recovery guide](docs/backups-proxmox.md).
 
 ## Principles

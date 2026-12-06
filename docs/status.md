@@ -14,7 +14,7 @@ The complete original dated record is preserved in
 | --- | --- |
 | Hypervisor | PVE `great-hornbill`; management SSH/8006 tailnet-only |
 | Docker | VM100 `docker-1`; 13 production stacks / 40 containers; timezone `Asia/Yerevan`; configured healthchecks healthy at acceptance |
-| PBS | CT101; B authoritative primary; A best-effort local secondary with recurring ATA link errors; no off-site copy |
+| PBS | CT101; B authoritative primary; A disabled/untrusted after failed verify; no off-site copy |
 | Router | Physical `router-trvl`; exit/DNS `router-srt`; no router VM on `great-hornbill` |
 | Storage | SSD root/appdata; guest-local ext4 photos/files on `tank` ZFS mirror; replaceable media on private NFS |
 | Access | Public HTTPS/game ingress targets VM100; manual-client `home.arpa` DNS works |
@@ -66,27 +66,27 @@ ext4) without stopping Docker or SMB.
 
 ## Backup coverage and schedules
 
-**B is the authoritative local primary; A is a best-effort local secondary.
-There is no off-site copy and no host/site-loss protection.**
+**B is the authoritative local primary. A is disabled and untrusted, and is not
+a second accepted copy. There is no off-site copy and no host/site-loss
+protection.**
 
 - B: 10 TB Toshiba, serial `19L0A0EDFHLG`,
   XFS UUID `d0347cdb-9c3b-41e8-88ce-498367a6f038`.
-- A: 10 TB Toshiba, serial `28W0A2QGFKQE`, recreated with XFS UUID
-  `c18993e3-fdb2-412f-afaa-ea784b28a8fc` and mounted at `/mnt/backup-a`. On
-  2026-12-05 the owner enabled A as the native B→A local pull replica. It is an
-  older disk (35,707 power-on hours) with recurring ATA link/FLUSH/READ resets
-  (43 ATA2 exceptions in the 14 days to 2026-12-05); its SMART
-  reallocated/pending/CRC counters are clean, but that does not certify the SATA
-  path or a full restore. A is not a proven restore source while B is
-  authoritative.
-- On 2026-12-05 13:47 +04 the manual coordinator cycle completed with exit 0:
-  the native B→A sync task was OK, both current host/VM points and all archives
-  were proven on A, `pbs-sync-latest.json` records `store=vault-a`,
-  `primary-store=vault-b`, and `homelab-backup freshness` passed. This is
-  replication proof, not an isolated A restore test.
-- Legacy tank copies remain offline. A and B are both required CT101 mounts, so
-  a missing A fails the PBS start closed; recovering B-only service requires a
-  reviewed inventory/bind change, not an empty fallback.
+- A: 10 TB Toshiba, serial `28W0A2QGFKQE`, XFS UUID
+  `c18993e3-fdb2-412f-afaa-ea784b28a8fc`, at `/mnt/backup-a`. On 2026-12-05 A
+  was temporarily enabled as the native B→A local pull replica. On 2026-12-06
+  the Sunday verify ran for 11.5 hours; the SATA link dropped to 1.5 Gbps,
+  hardware resets rose to 486 and command resets to 223, with `READ DMA EXT`,
+  hard resets and I/O errors. The verify was stopped. A's datastore is offline;
+  its sync job is removed, its verify/prune schedules are removed or disabled
+  and its GC schedule is removed; its bind, fstab and mount are disabled and the
+  disk is standby. The A copy is unverified. A's old Restic/PBS data was wiped
+  during the 2026-12 disk test; clean SMART counters do not certify the SATA
+  path. Do not restore from A.
+- The 2026-12-05 13:47 +04 initial B→A sync was OK, but it did not establish a
+  reliable second copy; A was disabled after the failed verify.
+- Legacy tank copies remain offline. Only B is a required CT101 mount; A's bind
+  is removed. B-only startup is the current state.
 - Native PBS protects VM100's OS, appdata and managed photos/files disks.
   Routine backups use `snapshot` mode and QGA filesystem freeze/thaw, without
   stopping containers or rebooting/stopping the VM. Database recovery replays
@@ -149,10 +149,10 @@ remain. This repository cleanup does not deploy, revoke keys or delete data.
 
 ## Remaining risks and next actions
 
-1. Establish an off-site copy and separately restore-test A. A is active as a
-   best-effort local secondary, but its recurring ATA link resets and lack of an
-   isolated restore proof mean B remains the only accepted restore source.
-   Preserve existing copies, old recovery history and the Unraid USB.
+1. Establish an off-site copy. A is disabled and its PBS copy is unverified;
+   its recurring ATA link resets and the failed 2026-12-06 verify mean B remains
+   the only accepted restore source. Preserve existing copies, old recovery
+   history and the Unraid USB.
 2. Observe subsequent scheduled VM/file and maintenance cycles; monitor backup
    age, source-archive generation/freshness, capacity and alert delivery. The
    Nov19 manual acceptance is not a claim about the next scheduled night.

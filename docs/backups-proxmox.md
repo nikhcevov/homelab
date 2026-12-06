@@ -13,21 +13,22 @@ Sources of truth: [PBS role](../roles/pve_pbs/),
 See also the [historical migration gates](archive/proxmox-migration.md#migration-plan)
 and [dated backup cutover evidence](archive/backup-cutover.md).
 
-**B remains the authoritative primary; A is a best-effort local secondary.**
+**B is the authoritative primary; A is disabled and untrusted.**
 Full VM/filesystem recovery and natural HDD standby/real-backup wake passed for
-B on 2026-11-19. On 2026-12-05 the owner enabled A as a native pull replica and
-mounted it at `/mnt/backup-a/pbs` with XFS UUID
-`c18993e3-fdb2-412f-afaa-ea784b28a8fc`. The first manual coordinator cycle
-completed with a successful native B→A sync and matching points/archives on A;
-`homelab-backup freshness` passed. A is still an older disk with recurring ATA
-link/FLUSH/READ resets; its SMART media counters are clean but that does not
-certify the SATA path or a full restore. B stays the only accepted restore
-source until A has its own isolated recovery proof. Two local copies still share
-the host, controller and site failure domain; there is no off-site copy.
-Native VM/file backup, freshness, PBS maintenance and B→A sync are enabled.
-Follow [current acceptance evidence](status.md). Dated prior workflows are
-preserved in [backup cutover history](archive/backup-cutover.md), not pending
-operational stages.
+B on 2026-11-19. On 2026-12-05 A was temporarily enabled as a native pull
+replica at `/mnt/backup-a/pbs` (XFS UUID
+`c18993e3-fdb2-412f-afaa-ea784b28a8fc`), and the first manual coordinator cycle
+completed a successful B→A sync with matching points/archives on A. On
+2026-12-06 the Sunday A verify ran for 11.5 hours, dropped the SATA link to
+1.5 Gbps and produced hard resets and I/O errors. A was disabled: its datastore
+is offline, its replica job and schedules are removed, and its mount, bind and
+fstab entry are disabled. Its copy is unverified, so B stays the only accepted
+restore source. Even as a local copy, A shared the host, controller and site
+failure domain; there is no off-site copy.
+Native VM/file backup, freshness and PBS maintenance remain enabled for B; no
+B→A sync is configured. Follow [current acceptance evidence](status.md). Dated
+prior workflows are preserved in [backup cutover history](archive/backup-cutover.md),
+not pending operational stages.
 
 ## Ownership and coverage
 
@@ -63,7 +64,7 @@ The two existing10 TB XFS disks are not a mirror and are never reformatted:
 
 | Store | Participation | Host directory → CT101 directory | Existing filesystem UUID |
 | --- | --- | --- | --- |
-| vault-a | Best-effort local secondary; older disk with ATA link resets | `/mnt/backup-a/pbs` → `/mnt/datastore/vault-a` | `c18993e3-fdb2-412f-afaa-ea784b28a8fc` |
+| vault-a | Disabled/untrusted after failed verify; unverified local copy | `/mnt/backup-a/pbs` → `/mnt/datastore/vault-a` | `c18993e3-fdb2-412f-afaa-ea784b28a8fc` |
 | vault-b | Authoritative primary | `/mnt/backup-b/pbs` → `/mnt/datastore/vault-b` | `d0347cdb-9c3b-41e8-88ce-498367a6f038` |
 
 Use only each disk's `pbs` subdirectory; preserve all other migration trees on B.
@@ -76,19 +77,18 @@ The mount guard rejects wrong UUID/filesystem, read-only mounts, `noatime`,
 symlink redirection and root-filesystem fallback. PBS GC needs access-time updates.
 
 `pve_pbs_datastores` retains each identity and stable `mount_index`, with explicit
-`enabled` participation. Both A and B are enabled; B is the selected primary.
+`enabled` participation. A is disabled; B is enabled and the selected primary.
 Legacy tank remains offline and is not a CT startup, mount-guard, maintenance or
 HDD-policy dependency. Exact managed binds are retired without deleting
 datastore configuration or contents; foreign bind identities refuse
-reconciliation. Slots remain legacy0, A1, B2.
+reconciliation. Slots remain legacy0, A1, B2; only B's bind is required for
+CT101 startup.
 
-`pve_pbs_secondary_datastore` selects A, so the coordinator validates/runs the
-native root-namespace pull `homelab-vault-b` with owner `pve@pbs!pve` and
-`remove-vanished=false`. It publishes replica success only after both same points
-and all archives exist on A. A's own prune/GC/verify jobs are enabled, but B
-remains retention authority and no deletion propagates from A to B. PVE uses
-`keep-all=1`; server-owned maintenance owns retention, not the backup token.
-This is two local copies, not off-site or host-loss protection.
+`pve_pbs_secondary_datastore` is empty; no replica or sync job is configured.
+A is disabled; its sync job is removed, its verify/prune schedules are removed
+or disabled and its GC schedule is removed; its datastore is offline. B is the only enabled primary; PVE uses `keep-all=1`; server-owned
+maintenance owns retention, not the backup token. This is one local copy, not
+off-site or host-loss protection.
 
 ### Retained legacy repository
 
@@ -358,11 +358,12 @@ commands and resume aliases are not part of the current interface.
 
 Acceptance must establish all of the following:
 
-- Enabled A and B exact XFS identities and the CT startup guard survive reboot
-  without empty fallback; inactive tank is not required for appliance startup.
+- Enabled B's exact XFS identity and the CT startup guard survive reboot without
+  empty fallback; disabled A and inactive tank are not required for appliance
+  startup.
 - Native VM taskOK, matching current B point and all five OS/appdata/EFI/photos/files
-  image indexes; current B host point with both pxar indexes. The configured A
-  secondary additionally needs both exact points and all archives there.
+  image indexes; current B host point with both pxar indexes. A is disabled; no
+  secondary replica proof is claimed.
 - Recovery/collector archives actually extracted into a protected destination and
   inspected, with fresh matching upstream archives, not only catalog entries.
 - Real isolated B VM recovery, current database/application state and
@@ -382,14 +383,15 @@ logical SQL proofs are [historical](archive/backup-cutover.md#observed-migration
 
 ## Secondary copy and off-site protection
 
-On 2026-12-05 the owner recreated A for PBS and enabled it as a best-effort
-local secondary; B remains the authoritative primary. Native pull sync
-`homelab-vault-b` copies B→A with `remove-vanished=false`. A has recurring ATA
-link/FLUSH/READ resets even though its SMART reallocated/pending/CRC counters are
-clean, so a successful sync or SMART pass is not restore proof. Prefer B for
-restores until A passes an isolated recovery test; preserve any surviving A/B
-history. Two local disks still share host, controller and site risk; remote PBS
-is separate work after an explicitly reviewed move and recovery test.
+On 2026-12-05 A was temporarily enabled as a local secondary; the initial B→A
+sync completed. On 2026-12-06 the Sunday A verify ran for 11.5 hours, the SATA
+link dropped to 1.5 Gbps, hardware resets rose to 486 and command resets to 223,
+with `READ DMA EXT`, hard resets and I/O errors. The verify was stopped; A's
+datastore is offline, its sync job is removed, its verify/prune/GC schedules are
+removed or disabled, its bind, fstab and mount are disabled and the disk is
+standby. The A copy is unverified and is not a second accepted repository. B
+remains the authoritative primary; there is no second local copy or off-site
+copy.
 
 Google Drive is **cancelled after account loss**. Do not resume its copy or make
 Google API requests without renewed authorization. The partial seed is not usable
@@ -401,9 +403,9 @@ or deploy its old helpers. B is the primary, not a replica.
 ## Isolated VM restoration
 
 1. Select an exact completed VM point from primary **B**, recording its native
-   task, archive list and original VM storage configuration. A is best-effort and
-   has no isolated recovery proof; never automatically restore from A or treat it
-   as an independent recovery copy. Use an unused VMID, never overwrite VM100.
+   task, archive list and original VM storage configuration. A is disabled and
+   unverified; never automatically restore from A or treat it as an independent
+   recovery copy. Use an unused VMID, never overwrite VM100.
    Preserve **per-storage mappings**:
    root/appdata/EFI originally use `local-zfs`, photos/files use `tank-vm`.
    Do not restore all disks with `--storage local-zfs`: it would redirect the

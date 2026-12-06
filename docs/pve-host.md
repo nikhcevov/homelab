@@ -132,18 +132,21 @@ and excluded from PBS. Dataset/export authority is
 [storage inventory](../inventory/group_vars/pve/storage.yml).
 
 The owner approved PBS CT101 with B `/mnt/backup-b/pbs` as the authoritative
-primary and A `/mnt/backup-a/pbs` as a best-effort local secondary. A was
-recreated with XFS UUID `c18993e3-fdb2-412f-afaa-ea784b28a8fc`; the old
-`/mnt/vault` tree is empty and legacy `/tank/pbs` remains offline. A has
-recurring ATA link/FLUSH/READ resets while its SMART media counters remain
-clean, so it is a second local copy, not a proven restore source and not
-off-site protection. [PBS inventory](../inventory/group_vars/pve/pbs.yml)
+primary. A `/mnt/backup-a/pbs` (XFS UUID
+`c18993e3-fdb2-412f-afaa-ea784b28a8fc`) was temporarily enabled as a local
+secondary, then disabled after the 2026-12-06 verify degraded its SATA link to
+1.5 Gbps with hard resets and I/O errors; the copy is unverified and the disk is
+standby. The old `/mnt/vault` tree is empty and legacy `/tank/pbs` remains
+offline. A's SMART media counters stayed clean, but that did not certify the SATA
+path; A is not a second accepted copy or off-site protection.
+[PBS inventory](../inventory/group_vars/pve/pbs.yml)
 retains explicit slots0 legacy tank,1 A,2 B and boolean `enabled` participation.
 Only enabled stores supply bind/startup/guard and HDD-policy dependencies; exact
 inactive binds are retired without deleting data/configuration. PBS must not
 require A or the old mirror-backed bind to start. B's native restore and
-120-minute standby/real-backup wake acceptance passed; A's independent restore
-proof is still outstanding. Follow [current evidence and remaining risks](status.md).
+120-minute standby/real-backup wake acceptance passed; A's copy remains
+unverified and no isolated A restore is planned while it is disabled. Follow
+[current evidence and remaining risks](status.md).
 
 `pve-guests.service` starts after NFS and stops before NFS during host shutdown.
 The dependency is `Wants`, not `Requires`: restarting NFS must not invoke PVE's

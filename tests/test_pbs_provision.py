@@ -116,14 +116,16 @@ class TopologyValidation(unittest.TestCase):
                     provision(pve_pbs_datastores=stores)
 
     def test_primary_must_be_enabled_and_secondary_is_optional_but_distinct_and_enabled(self):
-        self.assertEqual(provision().SECONDARY, "vault-a")
-        self.assertEqual(provision(pve_pbs_datastore="vault-a", pve_pbs_secondary_datastore="").SECONDARY, "")
+        self.assertEqual(provision().SECONDARY, "")
+        self.assertEqual(provision(pve_pbs_datastore="vault-b", pve_pbs_secondary_datastore="").SECONDARY, "")
+        with self.assertRaises(RuntimeError):
+            provision(pve_pbs_datastore="vault-a", pve_pbs_secondary_datastore="")
         for primary, secondary in (("vault-a", "vault-a"), ("vault-b", "vault-b"),
                                    ("vault-b", "foreign"), ("foreign", "vault-a"),
                                    ("vault-b", None), ("vault-b", False)):
             with self.subTest(primary=primary, secondary=secondary), self.assertRaises(RuntimeError):
                 provision(pve_pbs_datastore=primary, pve_pbs_secondary_datastore=secondary)
-        self.stores[1]["enabled"] = False
+        # A is disabled in inventory, so it cannot be selected as a secondary.
         with self.assertRaises(RuntimeError):
             provision(pve_pbs_datastores=self.stores, pve_pbs_secondary_datastore="vault-a")
         self.stores[1]["enabled"] = True
@@ -155,18 +157,18 @@ class BindRetirement(unittest.TestCase):
         self.reconcile()
         self.assertEqual(self.configuration.read_text(),
                          "description: homelab-managed-pbs/v1\nunprivileged: 1\n"
-                         "mp1: /mnt/backup-a/pbs,mp=/mnt/datastore/vault-a,backup=0\n"
                          "mp2: /mnt/backup-b/pbs,mp=/mnt/datastore/vault-b,backup=0\n"
                          "mp9: /srv/foreign,mp=/srv/foreign,backup=0\n")
         self.assertFalse(self.native.running)
         self.assertEqual(len(self.native.datastores), 3)
+        for name in ("tank", "vault-a"):
+            store = next(row for row in self.native.datastores if row["name"] == name)
+            self.assertEqual(store["maintenance-mode"], "type=offline")
         tank = next(row for row in self.native.datastores if row["name"] == "tank")
-        self.assertEqual(tank["maintenance-mode"], "type=offline")
         self.assertNotIn("gc-schedule", tank)
         self.assertNotIn("prune-schedule", tank)
-        for name in ("vault-a", "vault-b"):
-            store = next(row for row in self.native.datastores if row["name"] == name)
-            self.assertNotIn("maintenance-mode", store)
+        store_b = next(row for row in self.native.datastores if row["name"] == "vault-b")
+        self.assertNotIn("maintenance-mode", store_b)
         self.assertNotIn("schedule", self.native.jobs["verify-job"][0])
         self.assertEqual(self.native.jobs["prune-job"][0]["disable"], "true")
         self.assertNotIn("schedule", self.native.jobs["sync-job"][0])
@@ -210,9 +212,8 @@ class BindRetirement(unittest.TestCase):
         self.assertNotIn("maintenance-mode", self.native.datastores[0])
 
 
-    def test_reconciled_active_ct_needs_no_inactive_path_or_guest_probe(self):
+    def test_reconciled_ct_needs_no_restart_or_retirement(self):
         self.configuration.write_text(
-            "mp1: /mnt/backup-a/pbs,mp=/mnt/datastore/vault-a,backup=0\n"
             "mp2: /mnt/backup-b/pbs,mp=/mnt/datastore/vault-b,backup=0\n"
             "mp9: /srv/foreign,mp=/srv/foreign,backup=0\n"
         )
@@ -252,7 +253,7 @@ class PveStorageRetirement(unittest.TestCase):
         with patch("subprocess.run", side_effect=self.native_run):
             self.module.retire_pve_storages(self.storages)
         self.assertEqual([(row["storage"], row["disable"]) for row in self.storages],
-                         [("pbs-tank", 1), ("pbs-vault-a", 0), ("pbs-vault-b", 0), ("foreign", 0)])
+                         [("pbs-tank", 1), ("pbs-vault-a", 1), ("pbs-vault-b", 0), ("foreign", 0)])
         self.assertEqual([(row["id"], row["enabled"]) for row in self.jobs],
                          [("homelab-vm100-pbs", 0), ("unrelated-backup", 1)])
 
