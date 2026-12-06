@@ -787,7 +787,7 @@ not proof of the new bulk backup/recovery path. Remote B remains deferred.
 
 ## Verify before cutover
 
-Run the [local gates](../../CONTRIBUTING.md#local-ansible-checks), then the real
+Run the [local gates](../../CONTRIBUTING.md#local-checks), then the real
 phase gates above. Applied hardware/workload stages and remaining limits are
 recorded in [current status](../status.md); offline checks do not prove them.
 Stop on a failed comparison, wrong disk/mount, SMART error, missing credential,

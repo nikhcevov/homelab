@@ -49,23 +49,25 @@ Update backlinks and repository comment references when moving a section.
 Use relative links for repository files and heading fragments for specific steps.
 Keep measurements clearly separate from current configuration authority.
 
-## Local Ansible checks
+## Local checks
 
 Use Python 3.14, matching the [Ansible workflow](.github/workflows/ansible.yml).
-Controller and collection versions are pinned in
-[requirements-controller.txt](requirements-controller.txt) and
-[requirements.yml](requirements.yml). Prepare the environment from the repository root:
+Controller, collection and lint versions are pinned in
+[requirements-controller.txt](requirements-controller.txt),
+[requirements.yml](requirements.yml) and
+[requirements-lint.txt](requirements-lint.txt). Prepare the environment from the
+repository root:
 
 ```bash
 python3.14 -m venv .venv
 source .venv/bin/activate
-python -m pip install -r requirements-controller.txt
+python -m pip install -r requirements-controller.txt -r requirements-lint.txt
 ansible-galaxy collection install -r requirements.yml
-python tests/check_ansible.py
+./scripts/gate.sh
 ```
 
 Dependency installation downloads packages from PyPI and Ansible Galaxy. Once installed,
-[the gate](tests/check_ansible.py) runs locally without network access, `.vault_pass`,
+[the gate](scripts/gate.sh) runs locally without network access, `.vault_pass`,
 private `vars/proxy.yml`, production credentials, or SSH:
 
 - Syntax-check every entrypoint in the flat `playbooks/` directory;
@@ -78,12 +80,13 @@ private `vars/proxy.yml`, production credentials, or SSH:
   but no daemon, vault password, real application data or SSH is used.
 - Check all Compose `vault_*` references exist and reject plaintext Compose
   `.env` files. Literal dotenv dollar/quote/backslash handling is exercised.
-- Run migration safety regressions with real rsync and isolated temporary files:
-
-  ```bash
-  python tests/check_compose.py
-  python -m unittest discover -s tests -p 'test_*.py'
-  ```
+- Run migration safety regressions with real rsync and isolated temporary files.
+- Lint Python (`ruff`), shell scripts (`shellcheck`) and Ansible with the narrow
+  [.ansible-lint](.ansible-lint) rules. The config intentionally skips role-prefix
+  register names and `no-handler`, because explicit `when: ...changed` sequencing
+  is the house style.
+- Keep the gate itself offline and credential-free; `ansible-lint` gets a
+  throwaway config so it never reads `.vault_pass`.
 
 Each run creates and removes a temporary Ansible configuration, localhost-only inventory,
 and render directory. It ignores inherited vault/controller overrides, preserves an
@@ -105,9 +108,10 @@ Use Node.js 24 with npm, and [lychee](https://github.com/lycheeverse/lychee/rele
 version 0.24.2. Run from the repository root:
 
 ```bash
-npx --yes markdownlint-cli2@0.23.3 '*.md' 'docs/**/*.md' 'files/**/*.md' '.github/**/*.md'
-lychee --offline --include-fragments --no-progress '*.md' 'docs/**/*.md' 'files/**/*.md' '.github/**/*.md'
+./scripts/gate.sh --docs
 ```
+
+This adds Markdown lint and the offline link check to the core gate.
 
 The [Documentation workflow](.github/workflows/docs.yml) runs these checks on
 PRs targeting `main` and pushes to `main`, including source-only changes that might rename a

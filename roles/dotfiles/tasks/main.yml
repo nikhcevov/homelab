@@ -5,7 +5,7 @@
 # Per-host differences live in chezmoi templates, not here.
 
 - name: Install chezmoi
-  ansible.builtin.pacman:
+  community.general.pacman:
     name: chezmoi
     state: present
 
@@ -36,10 +36,12 @@
 # non-interactive branch (default email), which matches the personal default.
 - name: Initialize and apply dotfiles
   ansible.builtin.command: chezmoi --no-tty init --apply --force "{{ dotfiles_chezmoi_repo }}"
+  become: true
   become_user: "{{ workstation_user }}"
   environment:
     HOME: "/home/{{ workstation_user }}"
     SHELL: /usr/bin/fish
+  changed_when: true
   when: not _chezmoi_config.stat.exists
 
 # Pull + apply on every run (git pull inside the configured sourceDir).
@@ -51,6 +53,7 @@
 # The dotfiles repo is the source of truth by design.
 - name: Update and apply dotfiles
   ansible.builtin.command: chezmoi --no-tty update --force
+  become: true
   become_user: "{{ workstation_user }}"
   environment:
     HOME: "/home/{{ workstation_user }}"

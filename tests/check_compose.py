@@ -3,15 +3,14 @@
 
 import json
 import os
-from pathlib import Path
 import re
 import shutil
 import subprocess
 import sys
 import tempfile
+from pathlib import Path
 
 import yaml
-
 
 ROOT = Path(__file__).resolve().parents[1]
 VAULT_REFERENCE = re.compile(r"\bvault_[A-Za-z0-9_]+\b")

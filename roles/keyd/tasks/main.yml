@@ -6,7 +6,7 @@
 # keyd_ids covers the built-in keyboard and the Keychron K1.
 
 - name: Install keyd
-  ansible.builtin.pacman:
+  community.general.pacman:
     name: keyd
     state: present
 

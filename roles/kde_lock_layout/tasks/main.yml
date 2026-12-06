@@ -53,6 +53,7 @@
     enabled: true
     daemon_reload: true
     state: "{{ 'restarted' if (_kde_layout_script.changed or _kde_layout_unit.changed) else 'started' }}"
+  become: true
   become_user: "{{ workstation_user }}"
   environment:
     XDG_RUNTIME_DIR: "/run/user/{{ _kde_layout_uid.stdout }}"

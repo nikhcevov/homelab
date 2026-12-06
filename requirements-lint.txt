@@ -1,0 +1,4 @@
+# Lint-only tools for scripts/gate.sh. Install into the same .venv as the
+# controller; the ranges keep ansible-core at the pinned controller version.
+ansible-lint==26.11.1
+ruff==0.17.6

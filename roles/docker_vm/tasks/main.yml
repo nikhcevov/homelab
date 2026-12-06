@@ -158,11 +158,16 @@
   tags: docker_vm_data_cutover
 
 - name: Require restored local appdata and bulk mounts before Docker
+  vars:
+    _docker_vm_mounts: >-
+      {{ ([docker_vm_appdata_path]
+          + (docker_vm_data_disks | map(attribute='path') | list)
+          + (docker_vm_nfs_mounts | map(attribute='path') | list)) | join(' ') }}
   ansible.builtin.copy:
     dest: /etc/systemd/system/docker.service.d/10-mounts.conf
     content: |
       [Unit]
-      RequiresMountsFor={{ ([docker_vm_appdata_path] + (docker_vm_data_disks | map(attribute='path') | list) + (docker_vm_nfs_mounts | map(attribute='path') | list)) | join(' ') }}
+      RequiresMountsFor={{ _docker_vm_mounts }}
       After=local-fs.target remote-fs.target
       ConditionPathExists={{ docker_vm_appdata_path }}/.homelab-restored
       ConditionPathExists=/etc/docker/homelab-compose-authorized

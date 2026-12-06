@@ -52,8 +52,6 @@
     # laptop_power_enabled) — idle-power knobs + a watcher that applies
     # extras (turbo off, Wi-Fi power save) only in the power-saver
     # profile. See docs/laptop-power.md.
-    - {
-        role: laptop_power,
-        tags: [power],
-        when: laptop_power_enabled | default(false) | bool,
-      }
+    - role: laptop_power
+      tags: [power]
+      when: laptop_power_enabled | default(false) | bool

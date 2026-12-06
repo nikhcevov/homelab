@@ -7,7 +7,7 @@
 # Never combine with `update_cache`+install runs — partial upgrades break
 # Arch.
 - name: Full system upgrade (pacman -Syu)
-  ansible.builtin.pacman:
+  community.general.pacman:
     update_cache: true
     upgrade: true
   when: arch_system_upgrade | bool

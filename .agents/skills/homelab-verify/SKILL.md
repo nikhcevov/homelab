@@ -1,6 +1,6 @@
 ---
 name: homelab-verify
-description: Use when validating changes in this homelab repository before commit, push, or claiming work is complete — including "verify", "run the gate", "is this ready", "did I break anything", or after edits to playbooks, roles, compose stacks, inventory, or docs. Runs the same offline Ansible, Compose, migration, and documentation checks as CI, reports command evidence, and never deploys or decrypts secrets.
+description: Use when validating changes in this homelab repository before commit, push, or claiming work is complete — including "verify", "run the gate", "is this ready", "did I break anything", or after edits to playbooks, roles, compose stacks, inventory, or docs. Runs the same offline Ansible, Compose, unit, lint, and documentation checks as CI, reports command evidence, and never deploys or decrypts secrets.
 ---
 
 # Homelab verify
@@ -17,19 +17,22 @@ failing output so the fix can be a separate, reviewable change.
 
 | Changed | Minimum evidence before claiming done |
 |---|---|
-| `playbooks/`, `roles/`, `inventory/`, `vars/` | Ansible check + unittests |
-| `compose/` | Compose check + unittests |
-| `*.md`, `docs/`, `files/`, `.github/` | Documentation checks |
-| Anything before push | All four checks |
+| `playbooks/`, `roles/`, `inventory/`, `vars/` | `scripts/gate.sh` |
+| `compose/` | `scripts/gate.sh` |
+| Python, shell, or `.ansible-lint` changes | `scripts/gate.sh` |
+| `*.md`, `docs/`, `files/`, `.github/` | `scripts/gate.sh --docs` |
+| Anything before push | `scripts/gate.sh --docs` |
 
 When in doubt, run the whole gate; CI runs all of it anyway.
 
 ## Prerequisites
 
 - Python 3.14 controller from `requirements-controller.txt` (the repo `.venv`).
+- Lint tools from `requirements-lint.txt` (`ansible-lint`, `ruff`).
 - Pinned collections from `requirements.yml` (`community.general`, `ansible.posix`).
 - Docker CLI with Compose v2 (`docker compose version`).
-- Node.js 24 for Markdown lint; `lychee` v0.24.2 for local link checks.
+- `shellcheck` on PATH.
+- Node.js 24 for Markdown lint; `lychee` v0.24.2 for local link checks (`--docs`).
 
 Prefer the repo venv:
 
@@ -39,13 +42,13 @@ test -x .venv/bin/python && PY=.venv/bin/python || PY=python3.14
 
 ## Setup (only when missing)
 
-This is the only networked step. Skip it when `.venv` and the pinned
-collections already exist.
+This is the only networked step. Skip it when `.venv`, the pinned
+collections and lint tools already exist.
 
 ```bash
 python3.14 -m venv .venv
 source .venv/bin/activate
-python -m pip install -r requirements-controller.txt
+python -m pip install -r requirements-controller.txt -r requirements-lint.txt
 ansible-galaxy collection install -r requirements.yml
 ```
 
@@ -53,13 +56,16 @@ If `check_ansible.py` reports `couldn't resolve module/action
 'community.general.*'`, the collections are missing; run the last command and
 retry. Do not substitute a different collection version.
 
-## Gate (run in this order)
-
-### 1. Ansible syntax and proxy render
+## Gate
 
 ```bash
-"$PY" tests/check_ansible.py
+./scripts/gate.sh          # Ansible, Compose, unit tests, ruff, shellcheck, ansible-lint
+./scripts/gate.sh --docs   # additionally markdownlint and offline lychee
 ```
+
+The script runs from the repository root and stops at the first failure.
+
+### 1. Ansible syntax and proxy render
 
 Syntax-checks every `playbooks/*.yml`, renders the nginx templates from
 `vars/proxy.example.yml`, and rejects invalid SNI, listener, upstream, and
@@ -67,23 +73,22 @@ backend-port fixtures. Fails if no playbooks are discovered.
 
 ### 2. Compose stacks and migration regressions
 
-```bash
-"$PY" tests/check_compose.py
-"$PY" -m unittest discover -s tests -p 'test_*.py'
-```
-
 Every `compose/*/compose.yaml` is parsed with synthetic, never-decrypted
 secrets. `check_compose.py` also verifies that every `vault_*` reference exists
 in `inventory/**/vault.yml` and rejects plaintext `compose/**/.env`.
 The unittest suite covers backup resume, PVE VM rendering, and tree
 verification, using real `rsync` against isolated temporary files.
 
-### 3. Documentation checks (when Markdown changed)
+### 3. Lint
 
-```bash
-npx --yes markdownlint-cli2@0.23.3 '*.md' 'docs/**/*.md' 'files/**/*.md' '.github/**/*.md'
-lychee --offline --include-fragments --no-progress '*.md' 'docs/**/*.md' 'files/**/*.md' '.github/**/*.md'
-```
+- `ruff` checks `scripts/`, `tests/` and plain Python files under `roles/`.
+- `shellcheck -S warning` checks every non-template `.sh` file.
+- `ansible-lint --offline` runs with the narrow [.ansible-lint](../../../.ansible-lint)
+  rules (correctness and formatting, not role-prefix register names or
+  `no-handler`). It uses a throwaway Ansible config, so it never reads
+  `.vault_pass` or touches inventory.
+
+### 4. Documentation checks (`--docs`)
 
 Markdown lint is required for documentation changes. Link checking validates
 local files, directories, and heading fragments only; external URLs are
@@ -98,7 +103,7 @@ system-wide, add it to the repo, or claim the check passed without running it.
 - On failure, quote the failing assertion or output and stop. Do not claim the
   gate passed.
 - Summarize as: Ansible PASS/FAIL, Compose PASS/FAIL, unittests N passed,
-  Docs PASS/FAIL/NOT RUN.
+  lint PASS/FAIL, Docs PASS/FAIL/NOT RUN.
 - For an operational change, keep the commands and useful output with the
   commit, PR, or runbook.
 

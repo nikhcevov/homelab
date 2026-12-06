@@ -1,3 +1,4 @@
 ---
 - name: Reload wifi
   ansible.builtin.command: /sbin/wifi reload
+  changed_when: true

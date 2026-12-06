@@ -35,6 +35,7 @@
 - name: Reload udev rules
   ansible.builtin.command:
     cmd: udevadm control --reload-rules
+  changed_when: true
   when: _zsa_udev_rules.changed
 
 # Replay the rules against already-connected keyboards so permissions

@@ -32,8 +32,11 @@
     mode: "0755"
 
 - name: Download the pinned node exporter archive
+  vars:
+    _node_exporter_base: https://github.com/prometheus/node_exporter/releases/download
   ansible.builtin.get_url:
-    url: "https://github.com/prometheus/node_exporter/releases/download/v{{ observability_node_exporter_version }}/node_exporter-{{ observability_node_exporter_version }}.linux-amd64.tar.gz"
+    url: >-
+      {{ _node_exporter_base }}/v{{ observability_node_exporter_version }}/node_exporter-{{ observability_node_exporter_version }}.linux-amd64.tar.gz
     dest: "/tmp/node_exporter-{{ observability_node_exporter_version }}.linux-amd64.tar.gz"
     checksum: "sha256:{{ observability_node_exporter_sha256 }}"
     mode: "0644"
@@ -74,8 +77,12 @@
   when: observability_node_exporter_enabled | bool
 
 - name: Download the pinned smartctl exporter archive
+  vars:
+    _smartctl_exporter_base: https://github.com/prometheus-community/smartctl_exporter/releases/download
+    _smartctl_exporter_file: smartctl_exporter-{{ observability_smartctl_exporter_version }}.linux-amd64.tar.gz
   ansible.builtin.get_url:
-    url: "https://github.com/prometheus-community/smartctl_exporter/releases/download/v{{ observability_smartctl_exporter_version }}/smartctl_exporter-{{ observability_smartctl_exporter_version }}.linux-amd64.tar.gz"
+    url: >-
+      {{ _smartctl_exporter_base }}/v{{ observability_smartctl_exporter_version }}/{{ _smartctl_exporter_file }}
     dest: "/tmp/smartctl_exporter-{{ observability_smartctl_exporter_version }}.linux-amd64.tar.gz"
     checksum: "sha256:{{ observability_smartctl_exporter_sha256 }}"
     mode: "0644"
@@ -120,8 +127,11 @@
   when: observability_smartctl_enabled | bool
 
 - name: Download the pinned NUT exporter binary
+  vars:
+    _nut_exporter_base: https://github.com/DRuggeri/nut_exporter/releases/download
   ansible.builtin.get_url:
-    url: "https://github.com/DRuggeri/nut_exporter/releases/download/v{{ observability_nut_exporter_version }}/nut_exporter-v{{ observability_nut_exporter_version }}-linux-amd64"
+    url: >-
+      {{ _nut_exporter_base }}/v{{ observability_nut_exporter_version }}/nut_exporter-v{{ observability_nut_exporter_version }}-linux-amd64
     dest: "/tmp/nut_exporter-v{{ observability_nut_exporter_version }}-linux-amd64"
     checksum: "sha256:{{ observability_nut_exporter_sha256 }}"
     mode: "0755"

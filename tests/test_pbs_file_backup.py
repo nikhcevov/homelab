@@ -1,14 +1,14 @@
 """Fail closed on stale upstream archives and yesterday's native VM backup."""
-from datetime import datetime
 import json
 import os
-from pathlib import Path
 import tempfile
 import types
 import unittest
+from datetime import datetime
+from pathlib import Path
 
-from jinja2 import Environment, StrictUndefined
 import yaml
+from jinja2 import Environment, StrictUndefined
 
 ROOT = Path(__file__).resolve().parents[1]
 

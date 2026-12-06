@@ -92,6 +92,7 @@
       {% if item.type | default('stripe') == 'mirror' %}mirror{% endif %}
       {{ item.disks | join(' ') }}
   loop: "{{ pve_storage_pools }}"
+  changed_when: true
   when:
     - pve_storage_create | bool
     - item.name not in _zpool_before.stdout_lines
@@ -147,6 +148,7 @@
       - --blocksize
       - "{{ item.blocksize }}"
   loop: "{{ pve_storage_vm_storages }}"
+  changed_when: true
   when: item.name not in ((_pve_storage_definitions.stdout | from_json) | map(attribute='storage') | list)
 
 - name: Check export paths

@@ -30,6 +30,7 @@
 - name: Apply the power knobs to the running system
   ansible.builtin.command:
     cmd: systemd-tmpfiles --create /etc/tmpfiles.d/laptop-power.conf
+  changed_when: true
   when: _laptop_power_tmpfiles.changed
 
 # --- Cleanup of the previous iteration (v1): global Wi-Fi PS + the
@@ -44,6 +45,7 @@
 - name: Reload NetworkManager after removing the global PS config
   ansible.builtin.command:
     cmd: nmcli general reload
+  changed_when: true
   when: _laptop_power_nm_removed.changed
 
 - name: Stop and disable the old turbo-only watcher
@@ -118,6 +120,7 @@
 - name: Reload udev rules
   ansible.builtin.command:
     cmd: udevadm control --reload
+  changed_when: true
   when: _laptop_power_udev.changed | default(false)
 
 # Trigger replays "add" for present devices, so the rule applies without
@@ -129,6 +132,7 @@
     - "0x020000"
     - "0x028000"
     - "0x010802"
+  changed_when: true
   failed_when: false
   when: _laptop_power_udev.changed | default(false)
 
@@ -173,5 +177,9 @@
     name: scx_loader.service
     enabled: true
     daemon_reload: true
-    state: "{{ 'restarted' if (_laptop_power_scx_config.changed | default(false)) or (_laptop_power_scx_dropin_removed.changed | default(false)) else 'started' }}"
+    state: >-
+      {{ 'restarted'
+         if (_laptop_power_scx_config.changed | default(false))
+            or (_laptop_power_scx_dropin_removed.changed | default(false))
+         else 'started' }}
   when: laptop_power_scx_loader | bool

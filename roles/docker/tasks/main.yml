@@ -3,7 +3,7 @@
 # `docker-compose` package (v2 CLI plugin) — no third-party binaries.
 
 - name: Install docker
-  ansible.builtin.pacman:
+  community.general.pacman:
     name:
       - docker
       - docker-buildx

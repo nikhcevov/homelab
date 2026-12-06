@@ -18,9 +18,9 @@ import signal
 import subprocess
 import sys
 import time
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Sequence
 
 CONFIG_PATH = Path("/etc/pve-fans/config.json")
 IPMITOOL = "/usr/bin/ipmitool"
@@ -54,7 +54,7 @@ class Curve:
             raise FanControlError("empty fan curve")
         if value <= self.points[0][0]:
             return self.points[0][1]
-        for (x0, y0), (x1, y1) in zip(self.points, self.points[1:]):
+        for (x0, y0), (x1, y1) in zip(self.points, self.points[1:], strict=False):
             if value <= x1:
                 if x1 == x0:
                     return max(y0, y1)

@@ -36,7 +36,10 @@
 - name: Preserve pending recovery manifests and fail closed before helper removal
   ansible.builtin.assert:
     that: not _docker_backup_manifest.stat.exists
-    fail_msg: Recover the pending old cold transaction and archive its manifest manually before applying PBS-only retirement. No manifest or SQL dump is deleted by this role.
+    fail_msg: >-
+      Recover the pending old cold transaction and archive its manifest manually
+      before applying PBS-only retirement. No manifest or SQL dump is deleted by
+      this role.
 
 - name: Remove only obsolete forced-command collector authorizations
   ansible.builtin.lineinfile:

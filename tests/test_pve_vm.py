@@ -1,15 +1,14 @@
 """Managed imports resume without duplicating disks or adopting foreign volumes."""
 
 import json
-from pathlib import Path
 import subprocess
-from types import SimpleNamespace
 import unittest
+from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
-from jinja2 import Environment, StrictUndefined
 import yaml
-
+from jinja2 import Environment, StrictUndefined
 
 ROOT = Path(__file__).resolve().parents[1]
 

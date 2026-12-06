@@ -16,7 +16,7 @@
 # the classic partial-upgrade breakage on Arch. Fresh installs should run
 # with -e arch_system_upgrade=true first (role arch_common).
 - name: Install official packages
-  ansible.builtin.pacman:
+  community.general.pacman:
     name: "{{ _pacman_packages }}"
     state: present
 
@@ -32,7 +32,7 @@
   when: _aur_packages | length > 0
 
 - name: Install yay (AUR helper)
-  ansible.builtin.pacman:
+  community.general.pacman:
     name: yay
     state: present
   when: _aur_packages | length > 0
@@ -44,6 +44,7 @@
   ansible.builtin.command: >-
     yay -S --needed --noconfirm
     {{ _aur_packages | join(' ') }}
+  become: true
   become_user: "{{ workstation_user }}"
   environment:
     HOME: "/home/{{ workstation_user }}"

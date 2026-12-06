@@ -56,7 +56,7 @@
 
 # Arch/CachyOS ships tailscale in the official repos — no key/repo setup.
 - name: Install tailscale (Arch)
-  ansible.builtin.pacman:
+  community.general.pacman:
     name: tailscale
     state: present
   when: ansible_facts['os_family'] == "Archlinux"
@@ -97,6 +97,7 @@
     {% endif %}
     {% endif %}
   no_log: true
+  changed_when: true
   when:
     - tailscale_auth_key | length > 0
     - _tailscale_status.rc != 0 or

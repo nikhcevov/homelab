@@ -63,6 +63,7 @@
     {% endif %}
     {% endif %}
   no_log: true
+  changed_when: true
   when:
     - tailscale_auth_key | length > 0
     - _tailscale_status.rc != 0 or

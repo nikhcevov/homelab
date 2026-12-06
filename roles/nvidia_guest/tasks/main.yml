@@ -133,13 +133,19 @@
 
 - name: Rebuild initramfs after driver activation changes
   ansible.builtin.command: update-initramfs -u -k all
-  when: _nvidia_driver.changed or _nvidia_blacklist.changed or _nvidia_before_reboot.rc != 0 or nvidia_guest_driver_active_version not in _nvidia_before_reboot.stdout_lines
+  when: >-
+    _nvidia_driver.changed or _nvidia_blacklist.changed
+    or _nvidia_before_reboot.rc != 0
+    or nvidia_guest_driver_active_version not in _nvidia_before_reboot.stdout_lines
   changed_when: true
 
 - name: Reboot to activate the installed GPU kernel modules
   ansible.builtin.reboot:
     reboot_timeout: 600
-  when: _nvidia_driver.changed or _nvidia_blacklist.changed or _nvidia_before_reboot.rc != 0 or nvidia_guest_driver_active_version not in _nvidia_before_reboot.stdout_lines
+  when: >-
+    _nvidia_driver.changed or _nvidia_blacklist.changed
+    or _nvidia_before_reboot.rc != 0
+    or nvidia_guest_driver_active_version not in _nvidia_before_reboot.stdout_lines
 
 - name: Require the selected driver to be active before configuring workloads
   ansible.builtin.command: nvidia-smi --query-gpu=driver_version --format=csv,noheader
@@ -178,6 +184,7 @@
 
 - name: Register the NVIDIA runtime with Docker
   ansible.builtin.command: nvidia-ctk runtime configure --runtime=docker
+  changed_when: true
   when: _docker_nvidia.rc != 0
   notify: Restart Docker
 

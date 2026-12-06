@@ -2,19 +2,18 @@
 
 import copy
 import json
-import shlex
-from pathlib import Path
 import re
+import shlex
 import shutil
 import subprocess
 import tempfile
 import types
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
-from jinja2 import Environment, StrictUndefined
 import yaml
-
+from jinja2 import Environment, StrictUndefined
 
 ROOT = Path(__file__).resolve().parents[1]
 

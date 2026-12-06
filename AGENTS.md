@@ -4,19 +4,12 @@ Repository overview and guide map: [README.md](README.md). Maintainer workflow: 
 
 ## Pre-merge gate
 
-Run from the repository root with the Python 3.14 venv and pinned collections.
+Run from the repository root with the Python 3.14 venv, pinned collections and
+lint tools (`requirements-controller.txt`, `requirements-lint.txt`).
 
 ```bash
-.venv/bin/python tests/check_ansible.py
-.venv/bin/python tests/check_compose.py
-.venv/bin/python -m unittest discover -s tests -p 'test_*.py'
-```
-
-Markdown changes also run:
-
-```bash
-npx --yes markdownlint-cli2@0.23.3 '*.md' 'docs/**/*.md' 'files/**/*.md' '.github/**/*.md'
-lychee --offline --include-fragments --no-progress '*.md' 'docs/**/*.md' 'files/**/*.md' '.github/**/*.md'
+./scripts/gate.sh          # Ansible, Compose, unit tests, ruff, shellcheck, ansible-lint
+./scripts/gate.sh --docs   # additionally markdownlint and offline lychee
 ```
 
 The checks are offline: no SSH, vault password, production inventory, or Docker daemon. Use the `homelab-verify` skill for the full procedure and evidence format.

@@ -58,6 +58,7 @@
       ansible.builtin.file:
         path: "{{ item.host_path }}"
         state: directory
+        mode: '0750'
       loop: "{{ pve_pbs_datastores | selectattr('enabled') | list }}"
 
     - name: Create the PBS container service override directory

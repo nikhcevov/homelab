@@ -60,3 +60,4 @@
   ansible.builtin.command:
     argv: [hdparm, -S, "{{ pve_pbs_hdd_standby_timeout }}", "{{ item.device }}"]
   loop: "{{ pve_pbs_datastores | selectattr('enabled') | selectattr('fstype', 'equalto', 'xfs') | list }}"
+  changed_when: true

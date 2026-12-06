@@ -10,7 +10,9 @@
 
 # A fresh PVE install ships the enterprise repository enabled. Without a
 # subscription apt fails with 401 and every later apt task fails obscurely.
-- name: Check that apt sources are usable
+# Read-only probe: `apt-get update` is run for its exit status only, so the
+# module's cache/upgrade semantics do not apply.
+- name: Check that apt sources are usable  # noqa: command-instead-of-module
   ansible.builtin.command: apt-get update
   register: _apt_update
   changed_when: false

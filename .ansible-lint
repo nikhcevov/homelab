@@ -1,0 +1,20 @@
+---
+# Narrow, actionable gate: correctness and formatting rules that the repository
+# actually enforces. The full default profile is too noisy for this codebase:
+# register names intentionally have no role prefix and explicit `when: ...changed`
+# sequencing is preferred over handlers.
+profile: min
+enable_list:
+  - command-instead-of-module
+  - fqcn[canonical]
+  - no-changed-when
+  - partial-become
+  - risky-file-permissions
+  - yaml
+skip_list:
+  - args[module]
+  - name[casing]
+  - no-handler
+  - var-naming[no-role-prefix]
+exclude_paths:
+  - docs/archive/

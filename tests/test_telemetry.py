@@ -1,12 +1,12 @@
 from __future__ import annotations
 
 import csv
-from datetime import datetime, timedelta, timezone
 import gzip
-from pathlib import Path
 import sys
 import tempfile
 import unittest
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -268,7 +268,7 @@ class ArchiveWriterTest(unittest.TestCase):
     def test_cleanup_removes_only_expired_day_partitions(self) -> None:
         with tempfile.TemporaryDirectory(prefix="telemetry-cleanup-test-") as directory:
             with mock.patch.object(telemetry_archive, "DATA_DIR", directory):
-                today = datetime.now(timezone.utc).date()
+                today = datetime.now(UTC).date()
                 old = Path(directory) / "metrics" / f"date={today - timedelta(days=20)}"
                 fresh = Path(directory) / "metrics" / f"date={today}"
                 old.mkdir(parents=True)

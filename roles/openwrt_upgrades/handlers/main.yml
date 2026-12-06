@@ -1,3 +1,4 @@
 ---
 - name: Restart cron
   ansible.builtin.command: /etc/init.d/cron restart
+  changed_when: true

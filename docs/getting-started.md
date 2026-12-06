@@ -58,7 +58,7 @@ variables; Arch and OpenWrt use their separate `arch_common` and `openwrt_common
 
 ## Requirements
 
-- Control machine: Python 3.14 with the pinned [controller](../requirements-controller.txt) and [collections](../requirements.yml); follow [local Ansible setup and checks](../CONTRIBUTING.md#local-ansible-checks).
+- Control machine: Python 3.14 with the pinned [controller](../requirements-controller.txt) and [collections](../requirements.yml); follow [local Ansible setup and checks](../CONTRIBUTING.md#local-checks).
 - Edge VPS: Debian 12, x86_64; VPN/mon VPS: Debian 13 / Ubuntu 24.04+. Python 3 is the only target requirement. The [Tailscale installation platform contract](tailscale.md#installation-platforms) requires a published repository matching the host's distribution and release.
 - A Tailscale tailnet with MagicDNS; `tailnet_domain` set once in `inventory/group_vars/all/tailscale.yml`.
 - A reachable ntfy.sh topic for notifications.
