@@ -13,7 +13,7 @@ The complete original dated record is preserved in
 | Area | Accepted state |
 | --- | --- |
 | Hypervisor | PVE `great-hornbill`; management SSH/8006 tailnet-only |
-| Docker | VM100 `docker-1`; 14 production stacks / 42 containers; timezone `Asia/Yerevan`; configured healthchecks healthy at acceptance |
+| Docker | VM100 `docker-1`; 14 production stacks / 41 containers; timezone `Asia/Yerevan`; configured healthchecks healthy at acceptance |
 | PBS | CT101; B authoritative primary; A disabled/untrusted after failed verify; no off-site copy |
 | Router | Physical `router-trvl`; exit/DNS `router-srt`; no router VM on `great-hornbill` |
 | Storage | SSD root/appdata; guest-local ext4 photos/files on `tank` ZFS mirror; replaceable media on private NFS |

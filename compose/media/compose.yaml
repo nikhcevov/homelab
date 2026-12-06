@@ -35,6 +35,12 @@ services:
     volumes:
       - ${APPDATA}/qbittorrent:/config
       - ${TORRENTS}:/data/torrents
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS -H 'Referer: http://localhost:8080' http://localhost:8080/api/v2/app/version >/dev/null"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
 
   prowlarr:
     <<: *common
@@ -44,6 +50,12 @@ services:
       - "127.0.0.1:9696:9696"
     volumes:
       - ${APPDATA}/prowlarr:/config
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:9696/ping >/dev/null"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
 
   sonarr:
     <<: *common
@@ -54,6 +66,12 @@ services:
     volumes:
       - ${APPDATA}/sonarr:/config
       - ${DATA}:/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8989/ping >/dev/null"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
 
   sonarr-anime:
     <<: *common
@@ -64,6 +82,12 @@ services:
     volumes:
       - ${APPDATA}/sonarr-anime:/config
       - ${DATA}:/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8989/ping >/dev/null"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
 
   radarr:
     <<: *common
@@ -74,6 +98,12 @@ services:
     volumes:
       - ${APPDATA}/radarr:/config
       - ${DATA}:/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:7878/ping >/dev/null"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
 
   radarr-anime:
     <<: *common
@@ -84,6 +114,12 @@ services:
     volumes:
       - ${APPDATA}/radarr-anime:/config
       - ${DATA}:/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:7878/ping >/dev/null"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
 
   bazarr:
     <<: *common
@@ -94,6 +130,12 @@ services:
     volumes:
       - ${APPDATA}/bazarr:/config
       - ${MEDIA}:/data/media
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:6767/ >/dev/null"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
 
   jellyfin:
     <<: *common
@@ -113,6 +155,12 @@ services:
     volumes:
       - ${APPDATA}/jellyfin:/config
       - ${MEDIA}:/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8096/health >/dev/null"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
 
   seerr:
     <<: *common
@@ -131,6 +179,12 @@ services:
     volumes:
       - ${APPDATA}/seerr:/app/config
       - ${APPDATA}/seerr/logs:/app/config/logs
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:5055/api/v1/status"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
 
   whisparr:
     <<: *common
@@ -143,6 +197,12 @@ services:
     volumes:
       - ${APPDATA}/whisparr:/config
       - ${DATA}:/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:6969/ping >/dev/null"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
 
   clonarr:
     <<: *common
@@ -160,32 +220,17 @@ services:
       retries: 3
       start_period: 10s
 
-  # Cloudflare challenge solver for Prowlarr indexers (for example rutracker).
+  # Cloudflare challenge solver required by the RuTracker indexer.
   flaresolverr:
     <<: *common
     image: ghcr.io/flaresolverr/flaresolverr:v3.5.2@sha256:c80ae007ce2ccdcd217a12426e4f039ef763ff90738c808d38810c3e59323767
     container_name: flaresolverr
-    mem_limit: 3g
+    mem_limit: 2g
     ports:
       - "127.0.0.1:8191:8191"
-
-  # Removes torrents whose files lost library hardlinks (deleted through Seerr).
-  qbit_manage:
-    image: ghcr.io/stuffanthings/qbit_manage:v5.0.0@sha256:42eb8c7071f753192c7fbc55e398228fc803a25ca70f810d3fae0db3e8896c51
-    container_name: qbit_manage
-    restart: unless-stopped
-    mem_limit: 256m
-    logging:
-      driver: json-file
-      options:
-        max-size: "50m"
-        max-file: "1"
-    # The pinned scheduler can sleep 30s before honoring its SIGTERM flag.
-    stop_grace_period: 60s
-    environment:
-      <<: *default-env
-      QBT_SCHEDULE: "1440"
-      QBT_DIVIDER: "="
-    volumes:
-      - ${APPDATA}/qbit_manage:/config
-      - ${TORRENTS}:/data/torrents
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8191/health >/dev/null"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
