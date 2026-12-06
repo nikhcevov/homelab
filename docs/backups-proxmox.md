@@ -36,7 +36,7 @@ not pending operational stages.
 | --- | --- | --- |
 | Native snapshot-mode VM100 backup to vault-b | OS/EFI, Docker/appdata, managed photos and files disks | Not host/PBS bootstrap or external media |
 | Small PBS `host/pve-recovery` backup | PVE/PBS recovery configuration and remote VPS/HA/router collector | Independent source generations, not one transaction with VM100 |
-| Native B→A local pull sync | Enabled on 2026-12-05; first sync/proof passed; `remove-vanished=false`, no schedule of its own | A is best-effort, not proven for restore, and shares the host/site with B |
+| Native B→A local pull sync | Disabled with A on 2026-12-06; the 2026-12-05 first sync/proof remains history only | No replica runs now; A is unverified and not a restore source |
 | Original datasets, legacy PBS/Restic histories | Preserved rollback/recovery evidence during migration | Not proof of current PBS-only coverage |
 
 The active collector policy currently covers VPN/HA and router-srt/router-krm.
@@ -241,10 +241,10 @@ throughout recovery acceptance and require verified parity before final mounts.
    procedures remain in [cutover history](archive/backup-cutover.md#provision-without-automatic-schedules);
    they are not recurring backup steps.
 2. Verify physical identities, free space and existing XFS against
-   [PBS inventory](../inventory/group_vars/pve/pbs.yml). Keep legacy tank
-   `enabled: false`; A and B enabled with B selected and A as secondary only
-   after its ATA path and contents are checked. Preserve all non-PBS
-   directories; do not format either disk.
+   [PBS inventory](../inventory/group_vars/pve/pbs.yml). Keep legacy tank and A
+   `enabled: false`; A is disabled/untrusted and re-adopting it requires a
+   reviewed ATA-path check, a fresh sync and a completed verify. Preserve all
+   non-PBS directories; do not format either disk.
 3. Provision/reconcile PBS with schedules and standby off:
 
    ```bash
@@ -320,11 +320,12 @@ After full B VM/archive and filesystem recovery proof, preserved histories and
 readiness review, reconcile `pve_pbs_backup_mode=snapshot`, schedules and
 `pve_backup_enabled=true` through inventory/scoped `pbs`/`backup` applies.
 Extra-vars do not persist; inventory controls subsequent reconciliation.
-Legacy tank remains offline with no CT bind/start dependency; its data is not
-deleted. A and B are enabled, but A is best-effort and its independent restore
-proof is outstanding. Enable HDD standby only after the gates and observe real
-sleep/wake including maintenance. Record evidence before describing this as
-two-local-copy protection; never describe it as off-site or host-loss protection.
+Legacy tank and A remain disabled/offline with no CT bind/start dependency; their
+data is not deleted. B is the only enabled store; A is unverified and its
+independent restore proof is outstanding. Enable HDD standby only after the gates
+and observe real sleep/wake including maintenance. Record evidence before
+describing this as multi-copy protection; never describe it as off-site or
+host-loss protection.
 
 Historical capacity measurements, prior timer activation and first scheduled-night
 Restic/PBS recovery results are retained in [cutover history](archive/backup-cutover.md#observed-automation-activation--2026-11-15).
