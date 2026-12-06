@@ -2,7 +2,7 @@
 
 [Repository overview](../README.md) · [Monitoring](monitoring.md)
 
-Sources: [observability Compose stack](../compose/observability/), [agent role](../roles/observability_agents/), [Docker stack inventory](../inventory/group_vars/docker/compose.yml), and the [implementation plan](superpowers/plans/2026-11-16-observability-stack.md).
+Sources: [observability Compose stack](../compose/observability/), [agent role](../roles/observability_agents/), [Docker stack inventory](../inventory/group_vars/docker/compose.yml), and the [archived implementation plan](archive/implementation-plans/2026-11-16-observability-stack.md).
 
 This guide covers the local metrics and log stack. Gatus is the external
 availability watcher; it is not replaced by Grafana.
