@@ -8,6 +8,7 @@ on:
       - 'compose/**'
       - 'inventory/group_vars/docker/compose.yml'
       - 'roles/compose_stacks/**'
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -72,7 +73,7 @@ jobs:
           set -euo pipefail
           number=$(gh issue list --state open --search 'Container deployment pending in:title' --json number --jq '.[0].number // empty')
           if [ -z "$number" ]; then
-            gh issue create --title 'Container deployment pending' --body 'This issue tracks container changes merged to main that still need a deployment. Comment `/deploy <stack>` or run the manual **Deploy containers** workflow.' >/dev/null
-            number=$(gh issue list --state open --search 'Container deployment pending in:title' --json number --jq '.[0].number // empty')
+            url=$(gh issue create --title 'Container deployment pending' --body 'This issue tracks container changes merged to main that still need a deployment. Comment `/deploy <stack>` or run the manual **Deploy containers** workflow.')
+            number=${url##*/}
           fi
           gh issue comment "$number" --body-file /tmp/deploy-report.md
