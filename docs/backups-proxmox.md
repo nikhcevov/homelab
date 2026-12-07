@@ -197,7 +197,11 @@ requires matching replica points/store identity. Missing, torn, wrong-store,
 invalid/future or old points fail even with a newly touched success timestamp.
 Old replica markers are preserved but ignored when no secondary is configured;
 they never substitute for current primary protection. File success may precede
-a later completion failure. Never forge a receipt to make it green.
+a later completion failure. Never forge a receipt to make it green. The rendered
+host proof script embeds the selected primary and secondary, so changing
+`pve_pbs_datastore` or `pve_pbs_secondary_datastore` also requires the `backup`
+tag. A stale script keeps requiring the old replica and hourly freshness fails
+even when the primary receipts are current.
 
 The host lock waits up to1h. Missing/wrong mounts, failed source transfer/age,
 invalid credentials/TLS pin, missing image indexes, failed VM/sync task or timeout
