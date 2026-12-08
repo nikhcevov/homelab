@@ -108,11 +108,13 @@ Do not expose the exporter.
 ```text
 --smartctl.powermode-check=standby
 --smartctl.interval=300s
+--smartctl.device-exclude=sdb
 ```
 
-After a standby interval, verify that polling does not increase
-`Start_Stop_Count` or wake the 10 TB disks. Do not lower the interval without
-repeating that observation.
+The exclude is the disabled A disk: it is not mounted or used by PBS, and a
+SMART scan can wake it. B remains monitored. After a standby interval, verify
+that polling does not increase `Start_Stop_Count` or wake the 10 TB disks. Do
+not lower the interval without repeating that observation.
 
 ## UPS
 

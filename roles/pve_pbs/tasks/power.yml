@@ -11,6 +11,8 @@
     name: hdparm
     state: present
 
+# Disabled XFS stores stay physically present. They still need a standby timer:
+# otherwise the first SMART/wake event leaves an unused disk spinning forever.
 - name: Inspect only the UUID-identified backup HDDs
   ansible.builtin.command:
     argv:
@@ -20,7 +22,7 @@
       - --output
       - TYPE,ROTA,SERIAL,FSTYPE,UUID
       - "{{ item.device }}"
-  loop: "{{ pve_pbs_datastores | selectattr('enabled') | selectattr('fstype', 'equalto', 'xfs') | list }}"
+  loop: "{{ pve_pbs_datastores | selectattr('fstype', 'equalto', 'xfs') | list }}"
   register: _pbs_standby_disks
   changed_when: false
 
@@ -50,7 +52,7 @@
     mode: '0644'
     marker: '# {mark} ANSIBLE HOMELAB BACKUP DISKS'
     block: |
-      {% for store in pve_pbs_datastores if store.enabled and store.fstype == 'xfs' %}
+      {% for store in pve_pbs_datastores if store.fstype == 'xfs' %}
       {{ store.device }} {
           spindown_time = {{ pve_pbs_hdd_standby_timeout }}
       }
@@ -59,5 +61,5 @@
 - name: Apply the conservative timer without forcing a live disk to sleep
   ansible.builtin.command:
     argv: [hdparm, -S, "{{ pve_pbs_hdd_standby_timeout }}", "{{ item.device }}"]
-  loop: "{{ pve_pbs_datastores | selectattr('enabled') | selectattr('fstype', 'equalto', 'xfs') | list }}"
+  loop: "{{ pve_pbs_datastores | selectattr('fstype', 'equalto', 'xfs') | list }}"
   changed_when: true

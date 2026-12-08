@@ -221,12 +221,15 @@ receipt is not implied by that test.
 
 After backup/recovery acceptance, the
 [HDD policy](../roles/pve_pbs/tasks/power.yml) sets ATA timeout244, **120min idle**,
-only on enabled declared SATA/XFS10 TB disks after serial/UUID checks; currently B.
-Disks stay connected and mounted; this is standby, not physical power-off,
-unplugging or forced sleep during active work. Include VM/file backup, sync,
-prune, GC and verify in the I/O/wake window, not merely the02:00 VM start.
-SMART monitoring respects standby. Observe an actual idle interval and successful
-backup/maintenance wake afterward; polling must not itself wake disks.
+on every declared SATA/XFS10 TB disk after serial/UUID checks, including
+disabled stores that remain physically connected. Currently A (disabled) and B
+(primary) get the timer; only B is mounted. Disks stay connected; this is
+standby, not physical power-off, unplugging or forced sleep during active work.
+Include VM/file backup, sync, prune, GC and verify in the I/O/wake window, not
+merely the02:00 VM start.
+SMART monitoring respects standby and excludes disabled A so polling cannot
+wake it. Observe an actual idle interval and successful backup/maintenance wake
+afterward; polling must not itself wake disks.
 Accepted natural standby/real-backup wake evidence is linked from [status](status.md);
 no disk lifespan improvement is claimed.
 

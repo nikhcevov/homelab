@@ -17,6 +17,8 @@ observability_alloy_enabled: true
 observability_node_exporter_listen: "0.0.0.0:9100"
 observability_textfile_dir: /var/lib/node_exporter/textfile
 observability_smartctl_listen: "0.0.0.0:9633"
+# Regexp matched against scanned device names; empty monitors every disk.
+observability_smartctl_device_exclude: ""
 observability_nut_exporter_listen: "127.0.0.1:9199"
 observability_nut_server: "127.0.0.1"
 observability_nut_serverport: 3493
