@@ -350,6 +350,28 @@ route, add the Caddy public block, edge SNI and a DNS-only A record, then update
 becomes canonical. PBS VM snapshots cover both appdata directories; no
 application-level backup container is required.
 
+JupyterLab was added on 2026-12-08 for ad-hoc arithmetic and learning scripts:
+one digest-pinned `base-notebook` container, published only on loopback
+`127.0.0.1:8888`, with Caddy serving the internal `http://jupyter.home.arpa`
+and no public route. A notebook server runs arbitrary code by design, so treat
+it as a management surface: token login comes from `vault_jupyter_token`
+(rendered into `/opt/compose/jupyter/.env`, mode0600) and the container never
+receives the Docker socket. Caps are `mem_limit2g`, `cpus2.0` and
+`pids_limit256`: a forgotten kernel cannot starve the media stack and a
+runaway loop cannot own every vCPU. `cull_idle_timeout3600` shuts down kernels
+with no activity for an hour, so their memory returns; a notebook also survives
+a2g OOM restart because JupyterLab autosaves.
+Notebooks live in `/mnt/appdata/jupyter/work` mounted at `/home/jovyan/work`
+and are covered by the PBS VM snapshot. Extra libraries installed in a cell
+with `!pip install --user pandas` go to `/mnt/appdata/jupyter/user` mounted at
+`/home/jovyan/.local`, so they survive container recreation; the image itself
+stays digest-pinned. The user site is Python-version specific: a base image
+that changes the interpreter minor may hide previously installed user packages
+until they are reinstalled. docker-stacks publishes date tags, which Renovate
+may not treat as versions; bump this pin manually with
+`docker buildx imagetools inspect quay.io/jupyter/base-notebook:latest` and
+redeploy only this stack.
+
 Minecraft retains MC26.1.2, Fabric loader0.20.1 and launcher1.1.2. Start Caddy
 before Minecraft: `PACKWIZ_HOST` maps the canonical HTTPS pack hostname to the
 Docker host gateway, preserving SNI/certificate validation without early edge
@@ -593,6 +615,8 @@ ssh docker-1 'docker stats --no-stream --filter name=sure- --format "table {{.Na
 ssh docker-1 'docker exec freshrss cli/health.php'
 curl --cacert /path/to/caddy-root.crt -fsS https://sure.home.arpa/up
 curl -fsS http://rss.home.arpa/
+curl -sS -o /dev/null -w '%{http_code}\n' http://jupyter.home.arpa/login
+ssh docker-1 'docker exec jupyter jupyter --version'
 curl -fsS https://budget.han-diatonic.uk/up
 curl -sS -o /dev/null -w '%{http_code}\n' https://budget.han-diatonic.uk/registration/new
 ```
@@ -601,7 +625,9 @@ Exercise restored state and real client paths: Paperless documents, Immich
 originals/albums, Vaultwarden login, order-manager data, Arr queues/hardlinks,
 Jellyfin playback and Minecraft. For FreshRSS, add a feed, run
 `docker exec --user www-data freshrss php ./app/actualize_script.php`, and
-verify mobile API login against `http://rss.home.arpa/api/greader.php`. Test a
+verify mobile API login against `http://rss.home.arpa/api/greader.php`. For
+Jupyter, sign in with the token, run a cell and confirm the notebook survives a
+container recreation. Test a
 reboot, missing NFS and GPU concurrency before public
 cutover. Parsing Compose and waiting for container health are not recovery proof.
 

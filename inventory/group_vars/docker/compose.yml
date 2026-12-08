@@ -60,6 +60,15 @@ compose_directories:
     owner: "33"
     group: "33"
     mode: "0770"
+  # The base-notebook image runs as jovyan, uid 1000 / gid 100 by default.
+  - path: "{{ compose_appdata }}/jupyter/work"
+    owner: "1000"
+    group: "100"
+    mode: "0750"
+  - path: "{{ compose_appdata }}/jupyter/user"
+    owner: "1000"
+    group: "100"
+    mode: "0750"
 
 compose_stacks:
   - caddy-cloudflare
@@ -67,6 +76,7 @@ compose_stacks:
   - freshrss
   - immich
   - homelable
+  - jupyter
   - media
   - minecraft
   - obsidian

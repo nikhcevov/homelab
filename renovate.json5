@@ -97,6 +97,7 @@
     { "matchFileNames": ["compose/freshrss/compose.yaml"], "groupName": "freshrss stack" },
     { "matchFileNames": ["compose/homelable/compose.yaml"], "groupName": "homelable stack" },
     { "matchFileNames": ["compose/immich/compose.yaml"], "groupName": "immich stack" },
+    { "matchFileNames": ["compose/jupyter/compose.yaml"], "groupName": "jupyter stack" },
     { "matchFileNames": ["compose/media/compose.yaml"], "groupName": "media stack" },
     { "matchFileNames": ["compose/minecraft/compose.yaml"], "groupName": "minecraft stack" },
     { "matchFileNames": ["compose/obsidian/compose.yaml"], "groupName": "obsidian stack" },

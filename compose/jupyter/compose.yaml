@@ -1,0 +1,39 @@
+# JupyterLab for ad-hoc arithmetic and learning scripts. A notebook server is
+# arbitrary code execution by design: it publishes only to loopback and is
+# reached through Caddy on the tailnet. Never add a public edge/SNI route for
+# it, and keep the docker socket out of this container.
+services:
+  jupyter:
+    container_name: jupyter
+    image: quay.io/jupyter/base-notebook:2026-12-07@sha256:c7aa1ec2d1bef2f04bbd421a2e0430aeda5ba53763a4a63e9cd225ea94e37a9f
+    restart: unless-stopped
+    # Hard caps, not reservations: a forgotten kernel must not compete with the
+    # media stack, and a runaway loop must not own every vCPU.
+    mem_limit: 2g
+    cpus: 2.0
+    pids_limit: 256
+    env_file:
+      - .env
+    ports:
+      - "127.0.0.1:8888:8888"
+    volumes:
+      # Notebooks are the only user data here and PBS VM backups cover appdata.
+      - /mnt/appdata/jupyter/work:/home/jovyan/work
+      # `pip install --user` writes to the image user's user site; keeping it
+      # in appdata makes ad-hoc dependencies survive container recreation.
+      - /mnt/appdata/jupyter/user:/home/jovyan/.local
+    command:
+      - start-notebook.py
+      # Token login; the value is vaulted and rendered into .env.
+      - --IdentityProvider.token=${JUPYTER_TOKEN}
+      - --ServerApp.allow_remote_access=True
+      - --ServerApp.root_dir=/home/jovyan/work
+      # Cull kernels nobody is computing in so their memory comes back.
+      - --MappingKernelManager.cull_idle_timeout=3600
+      - --MappingKernelManager.cull_interval=300
+      - --MappingKernelManager.cull_connected=True
+    logging:
+      driver: json-file
+      options:
+        max-size: "50m"
+        max-file: "1"
