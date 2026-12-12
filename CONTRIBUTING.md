@@ -131,5 +131,6 @@ verify, and recovery guidance against the implementation.
 Required review approvals are not part of this solo workflow. Required status
 checks `Documentation checks` and `Ansible checks` on `main` back Renovate
 automerge for digest and patch updates; without a required check GitHub can
-merge a PR whose checks failed. The workflows themselves do not configure
-repository branch rules.
+merge a PR whose checks failed. Admins keep a ruleset bypass so a direct push
+to `main` does not wait for those checks. The workflows themselves do not
+configure repository branch rules.
