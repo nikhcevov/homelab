@@ -121,3 +121,31 @@ jobs:
         if: always()
         run: |
           rm -f .vault_pass extra_vars.json "$HOME/.ssh/id_ed25519" "$HOME/.ssh/known_hosts"
+
+  pending:
+    name: Clear deployed stacks
+    needs: deploy
+    if: ${{ success() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    # Serialize body rewrites with detect-pending-deploys.yml.
+    concurrency:
+      group: deploy-issue
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.14'
+
+      - name: Remove deployed stacks from the pending list
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STACKS: ${{ inputs.stacks }}
+        run: python scripts/pending_deploys.py resolve --stacks "$STACKS"

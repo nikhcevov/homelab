@@ -92,6 +92,8 @@ jobs:
     secrets: inherit
     permissions:
       contents: read
+      # The called workflow clears its stacks from the pending issue.
+      issues: write
 
   report:
     name: Report deploy result
@@ -115,8 +117,8 @@ jobs:
         with:
           python-version: '3.14'
 
-      - name: Clear deployed stacks from the pending list
-        if: ${{ needs.parse.outputs.valid == 'true' && (needs.parse.outputs.action == 'deployed' || needs.deploy.result == 'success') }}
+      - name: Clear marked stacks from the pending list
+        if: ${{ needs.parse.outputs.valid == 'true' && needs.parse.outputs.action == 'deployed' }}
         env:
           GH_TOKEN: ${{ github.token }}
           STACKS: ${{ needs.parse.outputs.stacks }}
