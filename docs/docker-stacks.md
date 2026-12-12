@@ -392,13 +392,20 @@ Detection is delegated to [Renovate](https://docs.renovatebot.com/) through
 [`renovate.json5`](../renovate.json5). Install the
 [Mend Renovate app](https://github.com/apps/renovate) on the GitHub repository
 once. It maintains one **Container updates** issue (the
-Dependency Dashboard) and opens grouped PRs per stack. Major application
-updates appear in the dashboard but require manual approval; database majors
-stay disabled because they need pg_upgrade or dump/restore. Renovate changes
-only `compose/**/compose.yaml` and never deploys. PRs are scheduled daily
-before 06:00 Europe/Moscow.
+Dependency Dashboard) and opens grouped PRs per stack. Digest-only and patch
+updates automerge once the required checks pass; minor and major PRs wait for
+review. Major application updates appear in the dashboard but require manual
+approval; database majors stay disabled because they need pg_upgrade or
+dump/restore. Renovate changes only `compose/**/compose.yaml` and never
+deploys. PRs are scheduled daily before 06:00 Europe/Moscow.
 
-Review and merge the PR, then apply only the affected stack:
+Automerge needs **Allow auto-merge** in the repository settings and at least
+one required status check on `main` (here `Ansible checks` and `Documentation
+checks`). Without a required check, GitHub native automerge may merge a PR
+whose checks failed.
+
+Deployment stays manual: review and merge minor and major PRs yourself, then
+apply only the affected stack:
 
 ```bash
 ansible-playbook playbooks/docker.yml --limit docker-1 --tags compose \

@@ -12,6 +12,9 @@
   "extends": ["config:recommended", "docker:pinDigests"],
   "timezone": "Europe/Moscow",
   "schedule": ["before 6am"],
+  // A group merges only when every update in it allows automerge, so a patch
+  // sharing a branch with a minor would block the merge. Split them.
+  "separateMinorPatch": true,
 
   // The hosted runner shares public registry limits. Keep GHCR lookups
   // serial and treat 429 as a skipped lookup instead of aborting the run.
@@ -27,16 +30,24 @@
   // The dashboard is the update list; one issue instead of a PR per image.
   "dependencyDashboard": {
     "title": "Container updates",
-    "header": "Review the update PR, merge it, then deploy the affected stack with the command in `docs/docker-stacks.md#image-updates`."
+    "header": "Digest and patch updates merge on their own once checks pass; minor and major updates wait for review. Deploy the affected stack with the command in `docs/docker-stacks.md#image-updates`."
   },
   "labels": ["dependencies"],
   "prConcurrentLimit": 5,
   "prHourlyLimit": 2,
   "prBodyNotes": [
-    "After merging, deploy the affected stack with the command in `docs/docker-stacks.md#image-updates`."
+    "Digest and patch updates automerge after the required checks; minor and major updates wait for review. After merging, deploy the affected stack with the command in `docs/docker-stacks.md#image-updates`."
   ],
 
   "packageRules": [
+    {
+      // Digest-only and patch updates need no review; only the pin changes.
+      // Deployment stays manual, so the merged pin reaches a host only when
+      // the stack is deployed.
+      "matchDatasources": ["docker"],
+      "matchUpdateTypes": ["digest", "patch"],
+      "automerge": true
+    },
     {
       // Major application updates are visible in the Dependency Dashboard,
       // but no PR is created until the checkbox is approved.

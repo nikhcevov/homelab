@@ -128,6 +128,8 @@ change, exercise the affected path and keep useful evidence in the commit, optio
 PR, or runbook; do not create paperwork for internal-only changes. Review apply,
 verify, and recovery guidance against the implementation.
 
-Required review approvals are not part of this solo workflow. Branch protection
-is optional: require `Documentation checks` and `Ansible checks` if you want enforced
-pre-merge checks. The workflows themselves do not configure repository branch rules.
+Required review approvals are not part of this solo workflow. Required status
+checks `Documentation checks` and `Ansible checks` on `main` back Renovate
+automerge for digest and patch updates; without a required check GitHub can
+merge a PR whose checks failed. The workflows themselves do not configure
+repository branch rules.
