@@ -44,7 +44,7 @@ services:
 
   prowlarr:
     <<: *common
-    image: ghcr.io/linuxserver/prowlarr:3.1.0.5799-ls171@sha256:5411875d60114c4cedeb0a681b531da790b22e1901d7b15563a742dccea6e628
+    image: ghcr.io/linuxserver/prowlarr:3.1.0.5799-ls172@sha256:425932f2e287921add8ce5378730de5120e4375f697006d948f1cd6abc209f67
     container_name: prowlarr
     ports:
       - "127.0.0.1:9696:9696"
@@ -91,7 +91,7 @@ services:
 
   radarr:
     <<: *common
-    image: ghcr.io/linuxserver/radarr:7.0.3.10918-ls329@sha256:77dff080a4596fc5d13ed3af0753aa34747d7b600b8d7b831b6f5bb9e1cbeb9b
+    image: ghcr.io/linuxserver/radarr:7.0.3.10918-ls330@sha256:aadd795db4c32fd8a94afce373491d37e8030a1c876b845b5eb37f18e79b9bda
     container_name: radarr
     ports:
       - "127.0.0.1:7878:7878"
@@ -107,7 +107,7 @@ services:
 
   radarr-anime:
     <<: *common
-    image: ghcr.io/linuxserver/radarr:7.0.3.10918-ls329@sha256:77dff080a4596fc5d13ed3af0753aa34747d7b600b8d7b831b6f5bb9e1cbeb9b
+    image: ghcr.io/linuxserver/radarr:7.0.3.10918-ls330@sha256:aadd795db4c32fd8a94afce373491d37e8030a1c876b845b5eb37f18e79b9bda
     container_name: radarr-anime
     ports:
       - "127.0.0.1:7879:7878"
@@ -123,7 +123,7 @@ services:
 
   bazarr:
     <<: *common
-    image: ghcr.io/linuxserver/bazarr:v1.6.2-ls375@sha256:77e30b8d0b2c2c5e23b011bb14b37ca590f17627bf2f0b4852323a3e6acd3ec6
+    image: ghcr.io/linuxserver/bazarr:v1.6.2-ls376@sha256:0cefde35456b7091f6431186d125f70b979584f1761b88e06656384a8e53fada
     container_name: bazarr
     ports:
       - "127.0.0.1:6767:6767"
@@ -139,7 +139,7 @@ services:
 
   jellyfin:
     <<: *common
-    image: ghcr.io/linuxserver/jellyfin:12.4ubu2604-ls62@sha256:9f26191bf81291cc4b5daf8459813b28bbeec8f3ded052d0c17cba892b261f6d
+    image: ghcr.io/linuxserver/jellyfin:12.4ubu2604-ls63@sha256:649412fe26b130d0c1bb534d815f411f9cbf220f4fb4bb1d70b18d1c2a48f760
     container_name: jellyfin
     mem_limit: 1536m
     runtime: nvidia
