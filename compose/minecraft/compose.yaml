@@ -3,7 +3,7 @@
 services:
   minecraft-mc:
     container_name: minecraft-mc
-    image: itzg/minecraft-server:java25@sha256:34d096decd5ae963ea0d540648b9b9b1254272bf53d2f22e8f8edb277b53adfd
+    image: itzg/minecraft-server:java25@sha256:6225a48a0a84e68df687d1c521397a895902f9130da9d017f1ba66f8e76f042a
     restart: unless-stopped
     mem_limit: 8g
     stop_grace_period: 60s
