@@ -134,3 +134,7 @@ automerge for digest and patch updates; without a required check GitHub can
 merge a PR whose checks failed. Admins keep a ruleset bypass so a direct push
 to `main` does not wait for those checks. The workflows themselves do not
 configure repository branch rules.
+
+Secret scanning with push protection, maintainer approval for every fork pull
+request workflow, and enforced SHA pinning for actions are repository
+settings, not workflow code; keep them enabled when recreating the repository.
