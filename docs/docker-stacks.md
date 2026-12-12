@@ -396,8 +396,9 @@ Dependency Dashboard) and opens grouped PRs per stack. Digest-only and patch
 updates automerge once the required checks pass; minor and major PRs wait for
 review. Major application updates appear in the dashboard but require manual
 approval; database majors stay disabled because they need pg_upgrade or
-dump/restore. Renovate changes only `compose/**/compose.yaml` and never
-deploys. PRs are scheduled daily before 06:00 Europe/Moscow.
+dump/restore. Renovate changes `compose/**/compose.yaml` and the pinned action
+SHAs in `.github/workflows/`, never deploys. The patch and digest automerge
+covers both. PRs are scheduled daily before 06:00 Europe/Moscow.
 
 Automerge needs **Allow auto-merge** in the repository settings and at least
 one required status check on `main` (here `Ansible checks` and `Documentation

@@ -1,15 +1,15 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
 
-  // Compose files are the only update surface. Host packages, Ansible
-  // collections and GitHub Actions stay manually pinned.
-  "enabledManagers": ["docker-compose"],
+  // Compose files and pinned GitHub Actions are the update surface. Host
+  // packages and Ansible collections stay manually pinned.
+  "enabledManagers": ["docker-compose", "github-actions"],
   // The default docker-compose pattern also matches
   // inventory/group_vars/docker/compose.yml, which is Ansible variables.
   "docker-compose": {
     "managerFilePatterns": ["compose/*/compose.yaml"]
   },
-  "extends": ["config:recommended", "docker:pinDigests"],
+  "extends": ["config:recommended", "docker:pinDigests", "helpers:pinGitHubActionDigests"],
   "timezone": "Europe/Moscow",
   "schedule": ["before 6am"],
   // A group merges only when every update in it allows automerge, so a patch
@@ -43,8 +43,8 @@
     {
       // Digest-only and patch updates need no review; only the pin changes.
       // Deployment stays manual, so the merged pin reaches a host only when
-      // the stack is deployed.
-      "matchDatasources": ["docker"],
+      // the stack is deployed. GitHub Actions use the github-tags datasource.
+      "matchDatasources": ["docker", "github-tags"],
       "matchUpdateTypes": ["digest", "patch"],
       "automerge": true
     },
