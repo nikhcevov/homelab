@@ -20,8 +20,9 @@ concurrency:
 
 jobs:
   detect:
-    name: Comment pending stacks
+    name: Update pending list
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: read
       issues: write
@@ -31,49 +32,19 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Build deploy report
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.14'
+
+      - name: Rewrite the pending deploy issue
         env:
-          SERVER: ${{ github.server_url }}
-          REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
           BEFORE: ${{ github.event.before }}
           AFTER: ${{ github.sha }}
         run: |
           set -euo pipefail
-          before="${BEFORE}"
-          if [ "$before" = "0000000000000000000000000000000000000000" ]; then
+          before="${BEFORE:-}"
+          if [ -z "$before" ] || [ "$before" = "0000000000000000000000000000000000000000" ]; then
             before=$(git rev-parse "$AFTER^")
           fi
-          mapfile -t stacks < <(git diff --name-only "$before" "$AFTER" -- compose | awk -F/ 'NF >= 3 {print $2}' | sort -u)
-          {
-            echo "### Container changes merged"
-            echo
-            echo "Commit: [\`${AFTER:0:12}\`](${SERVER}/${REPO}/commit/${AFTER})"
-            echo
-            if [ "${#stacks[@]}" -eq 0 ]; then
-              echo "Deployment-related files changed, but no compose stack was detected."
-              echo "Review the change and run the manual **Deploy containers** workflow."
-            else
-              for stack in "${stacks[@]}"; do
-                echo "#### ${stack}"
-                git diff --unified=0 "$before" "$AFTER" -- "compose/$stack" \
-                  | sed -n 's/^[+-][[:space:]]*image:[[:space:]]*/- `/p' \
-                  | sed 's/$/`/'
-                echo
-              done
-              echo "Deploy with the manual **Deploy containers** workflow or comment:"
-              echo
-              echo '`/deploy '"${stacks[*]}"'`'
-            fi
-          } > /tmp/deploy-report.md
-
-      - name: Publish pending deploy issue
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          number=$(gh issue list --state open --search 'Container deployment pending in:title' --json number --jq '.[0].number // empty')
-          if [ -z "$number" ]; then
-            url=$(gh issue create --title 'Container deployment pending' --body 'This issue tracks container changes merged to main that still need a deployment. Comment `/deploy <stack>` or run the manual **Deploy containers** workflow.')
-            number=${url##*/}
-          fi
-          gh issue comment "$number" --body-file /tmp/deploy-report.md
+          python scripts/pending_deploys.py record --before "$before" --after "$AFTER"

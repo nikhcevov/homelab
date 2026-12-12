@@ -418,6 +418,11 @@ digest and recreates only changed services. Do not use `docker compose pull` on
 the host as an update mechanism: the digest pin wins over a moving tag, so a
 pull without a source change does nothing.
 
+Auto-merged digest and patch PRs need no review, so the **Container deployment
+pending** issue is the deploy queue: its body is one table of pending stacks
+with the exact `/deploy` line, rewritten on every merge and closed by a
+successful deploy.
+
 ### Manual GitHub Actions deploy
 
 [`deploy-docker.yml`](../.github/workflows/deploy-docker.yml) is the manual
@@ -445,7 +450,12 @@ Required secrets in the GitHub Environment `production`:
 | `TS_OAUTH_CLIENT_ID` | Tailscale OAuth client tagged `tag:ci` |
 | `TS_OAUTH_CLIENT_SECRET` | corresponding OAuth secret |
 
-Create the `production` environment with a required reviewer. The reusable job
+Create the `production` environment without a required reviewer: it scopes the
+secrets below and its deployment branch policy allows only `main`. A reviewer
+adds a second click on the same account, so it is not a real control in this
+solo repository; `/deploy` is accepted only from the repository owner (see
+below), and that comment is the deployment authorization. Add a required
+reviewer if a second collaborator ever needs write access. The reusable job
 attaches this environment; the manual and `/deploy` caller jobs use
 `secrets: inherit`. GitHub does not allow an `environment` key on a job that
 calls a reusable workflow, so the environment belongs on the reusable job. Put
@@ -471,22 +481,36 @@ for fork PRs.
 
 `detect-pending-deploys.yml` runs on push to `main` for `compose/**`,
 `inventory/group_vars/docker/compose.yml`, and `roles/compose_stacks/**`. It
-creates or updates one rolling issue, **Container deployment pending**, with a
-comment listing the changed stacks and image references. It never deploys.
+keeps one rolling issue, **Container deployment pending**, whose body is the
+live list: a table of stacks with the image references that will change (a
+config-only change such as a Caddyfile or `.env.j2` is listed without refs),
+the merge commit, and the ready-to-paste `/deploy` line. The workflows rewrite
+the body in place instead of commenting, so the issue never accumulates
+outdated entries. `scripts/pending_deploys.py` does the update; the structured
+state is an HTML comment in the same body.
+
+The issue reopens when a merge adds stacks and closes itself once a successful
+deploy removes the last one. It never deploys.
 
 On that issue, comment `/deploy media,paperless` with the stacks you want. The
 `deploy-command.yml` workflow:
 
-- ignores non-maintainers and bot comments;
+- accepts only comments from the repository owner;
 - validates every stack against `compose_stacks`;
 - calls the reusable deploy workflow;
-- requires the `production` environment approval;
+- removes the deployed stacks from the pending list;
 - comments the result and run URL back on the issue.
+
+A deploy from the controller (the manual `ansible-playbook` command above) does
+not go through Actions, so record it with `/deployed media,paperless`; that
+clears the stacks without deploying anything. Closing the issue acknowledges
+the whole list: the next merge starts a fresh one instead of resurrecting
+deployed stacks.
 
 The command is a comment, not a native checkbox: GitHub issues do not trigger
 Actions from checkboxes without a GitHub App/watcher. The manual **Deploy
-containers** workflow remains available and calls the same reusable workflow.
-Close the issue when the pending changes are deployed.
+containers** workflow remains available, calls the same reusable workflow, and
+also clears its stacks from the list on success.
 
 Manual bump when Renovate is unavailable:
 

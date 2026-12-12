@@ -22,6 +22,7 @@ jobs:
       contents: read
     outputs:
       valid: ${{ steps.parse.outputs.valid }}
+      action: ${{ steps.parse.outputs.action }}
       stacks: ${{ steps.parse.outputs.stacks }}
       issue: ${{ steps.parse.outputs.issue }}
       reason: ${{ steps.parse.outputs.reason }}
@@ -55,14 +56,18 @@ jobs:
           actor = os.environ['ACTOR']
           issue = os.environ['ISSUE']
           comment = os.environ['COMMENT']
-          if association not in {'OWNER', 'MEMBER', 'COLLABORATOR'} or actor.endswith('[bot]'):
+          if association != 'OWNER' or actor.endswith('[bot]'):
               sys.exit(0)
-          match = re.search(r'^\s*/deploy\s+(.+?)\s*$', comment, re.M)
+          # `/deploy` deploys; `/deployed` only clears the pending list after a
+          # manual deploy from the controller.
+          match = re.search(r'^\s*/(deploy|deployed)\s+(.+?)\s*$', comment, re.M)
           if not match:
               sys.exit(0)
+          action = match.group(1)
           with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as handle:
               handle.write(f'issue={issue}\n')
-          requested = [item for item in re.split(r'[,\s]+', match.group(1).strip()) if item]
+              handle.write(f'action={action}\n')
+          requested = [item for item in re.split(r'[,\s]+', match.group(2).strip()) if item]
           with open('inventory/group_vars/docker/compose.yml', encoding='utf-8') as handle:
               allowed = yaml.safe_load(handle)['compose_stacks']
           unknown = sorted(set(requested) - set(allowed))
@@ -79,7 +84,7 @@ jobs:
   deploy:
     name: Deploy requested stacks
     needs: parse
-    if: ${{ needs.parse.outputs.valid == 'true' }}
+    if: ${{ needs.parse.outputs.valid == 'true' && needs.parse.outputs.action == 'deploy' }}
     uses: ./.github/workflows/deploy-docker-reusable.yml
     with:
       stacks: ${{ needs.parse.outputs.stacks }}
@@ -93,14 +98,38 @@ jobs:
     needs: [parse, deploy]
     if: ${{ always() && needs.parse.outputs.issue != '' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
+      contents: read
       issues: write
+    # Serialize body rewrites with detect-pending-deploys.yml.
+    concurrency:
+      group: deploy-issue
+      cancel-in-progress: false
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.14'
+
+      - name: Clear deployed stacks from the pending list
+        if: ${{ needs.parse.outputs.valid == 'true' && (needs.parse.outputs.action == 'deployed' || needs.deploy.result == 'success') }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STACKS: ${{ needs.parse.outputs.stacks }}
+        run: python scripts/pending_deploys.py resolve --stacks "$STACKS"
+
       - name: Comment on deploy issue
+        if: ${{ always() }}
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           ISSUE: ${{ needs.parse.outputs.issue }}
+          ACTION: ${{ needs.parse.outputs.action }}
+          VALID: ${{ needs.parse.outputs.valid }}
           RESULT: ${{ needs.deploy.result }}
           STACKS: ${{ needs.parse.outputs.stacks }}
           REASON: ${{ needs.parse.outputs.reason }}
@@ -109,9 +138,15 @@ jobs:
         run: |
           set -euo pipefail
           {
-            echo "Deploy result: **${RESULT}**"
-            echo
-            echo "- Stacks: \`${STACKS:-none}\`"
+            if [ "${ACTION}" = "deployed" ] && [ "${VALID}" = "true" ]; then
+              echo "Marked deployed: \`${STACKS:-none}\`"
+            elif [ "${ACTION}" = "deployed" ]; then
+              echo "Mark command rejected."
+            else
+              echo "Deploy result: **${RESULT}**"
+              echo
+              echo "- Stacks: \`${STACKS:-none}\`"
+            fi
             echo "- Requested by: @${ACTOR}"
             echo "- Run: ${RUN_URL}"
             if [ -n "${REASON}" ]; then
