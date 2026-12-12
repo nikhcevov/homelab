@@ -58,7 +58,7 @@ services:
 
   docker-proxy:
     container_name: telemetry-docker-proxy
-    image: tecnativa/docker-socket-proxy:3.4@sha256:027f9fa5ee70be5836eeaa10ce889d7a83f34a8db16a7f412818b92997e0beab
+    image: tecnativa/docker-socket-proxy:3.4@sha256:ce56048233667f37a67c5b5696782b513b14d3af22843db82bec9b2eb810b3c1
     restart: unless-stopped
     mem_limit: 32m
     pids_limit: 64
