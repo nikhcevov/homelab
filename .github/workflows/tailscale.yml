@@ -32,7 +32,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: tailscale/gitops-acl-action@5a4a17f5708e9bf96f4ee915a95e9f83c2eebe1a
+      - uses: tailscale/gitops-acl-action@5a4a17f5708e9bf96f4ee915a95e9f83c2eebe1a # v1.5.2
         with:
           oauth-client-id: ${{ vars.TS_TEST_CLIENT_ID }}
           audience: ${{ vars.TS_TEST_AUDIENCE }}
@@ -55,7 +55,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: tailscale/gitops-acl-action@5a4a17f5708e9bf96f4ee915a95e9f83c2eebe1a
+      - uses: tailscale/gitops-acl-action@5a4a17f5708e9bf96f4ee915a95e9f83c2eebe1a # v1.5.2
         with:
           oauth-client-id: ${{ vars.TS_APPLY_CLIENT_ID }}
           audience: ${{ vars.TS_APPLY_AUDIENCE }}
