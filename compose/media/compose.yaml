@@ -44,7 +44,7 @@ services:
 
   prowlarr:
     <<: *common
-    image: ghcr.io/linuxserver/prowlarr:3.1.0.5799-ls173@sha256:1aa1afd6c10534389d0659d61108d9a5a983dff0e7e03e39c93b53a64c2df0e0
+    image: ghcr.io/linuxserver/prowlarr:3.2.1.5871-ls175@sha256:1e7ebf860496bf38d1fd2886a8589ec13b833f56f41e5a02f2ced826292673ae
     container_name: prowlarr
     ports:
       - "127.0.0.1:9696:9696"
@@ -91,7 +91,7 @@ services:
 
   radarr:
     <<: *common
-    image: ghcr.io/linuxserver/radarr:7.0.3.10918-ls331@sha256:07d984c203ea7f124d7382cf8155b3a84737f2d7877447259c9d20b69702d994
+    image: ghcr.io/linuxserver/radarr:7.1.2.11103-ls333@sha256:19c62708aa10459ab1a71261e0b3d4827f619a08a6b0d9b10deea854b587f25a
     container_name: radarr
     ports:
       - "127.0.0.1:7878:7878"
@@ -107,7 +107,7 @@ services:
 
   radarr-anime:
     <<: *common
-    image: ghcr.io/linuxserver/radarr:7.0.3.10918-ls331@sha256:07d984c203ea7f124d7382cf8155b3a84737f2d7877447259c9d20b69702d994
+    image: ghcr.io/linuxserver/radarr:7.1.2.11103-ls333@sha256:19c62708aa10459ab1a71261e0b3d4827f619a08a6b0d9b10deea854b587f25a
     container_name: radarr-anime
     ports:
       - "127.0.0.1:7879:7878"
@@ -204,7 +204,7 @@ services:
 
   clonarr:
     <<: *common
-    image: ghcr.io/prophetse7en/clonarr:v3.6.0@sha256:0c55d5d83d30f3d88b396de8528d7f965fc425abd3664235b5e8421f47be471c
+    image: ghcr.io/prophetse7en/clonarr:v3.9.2@sha256:0fcc3efa65a214aeba6b89f2014423ff7cd6c82c477eca1d913f384531deef10
     container_name: clonarr
     mem_limit: 128m
     ports:
